@@ -10,7 +10,7 @@ El proyecto busca mostrar, a partir de las fotografías de una cámara instalada
 
 > ¿Qué cambios se observan en la obra, cuándo ocurrieron y qué días no hay evidencia fotográfica?
 
-**Público.** Para la Fase III el profesor del curso asignó como público principal el perfil de auditor o consultor de la CGR: una persona que necesita verificar cada afirmación contra las fotos, conocer los criterios con que se descartaron datos y descargar las tablas. Se mantiene una capa ciudadana, sin tecnicismos, porque así lo había pedido la CGR tras la Fase II. La aplicación separa ambas capas en pestañas (sección 8).
+**Público.** El público es la ciudadanía: personas sin formación técnica que quieren saber qué pasó con la obra y poder comprobarlo con las fotos. La aplicación separa dos capas en pestañas (sección 8): una historia sin tecnicismos y una capa de verificación para quien quiera revisar cada afirmación contra las fotos, conocer los criterios con que se descartaron datos y descargar las tablas.
 
 **Alcance.** La aplicación no informa presupuesto, plazos ni porcentaje de avance. Tras la Fase II, la Contraloría General de la República (CGR) indicó que la propuesta debía limitarse a la información disponible hoy, las imágenes con fecha, y no depender de datos certificados por terceros que podrían no existir. No se agregan datos externos.
 
@@ -131,7 +131,7 @@ El índice coincide con un pico en 5 de 9 hitos; con ventanas del mismo largo, p
 
 ## 8. Estructura de la aplicación y cómo responde cada visualización
 
-La aplicación tiene una franja fija con el nombre del puente, la fuente y la fecha de la última foto, y tres pestañas. La primera es para la ciudadanía y evita términos técnicos; las otras dos son para auditoría y usan los términos del procesamiento (vista de la cámara, corrimiento, criterio de exclusión).
+La aplicación tiene una franja fija con el nombre del puente, la fuente y la fecha de la última foto, y tres pestañas. La primera es para la ciudadanía y evita términos técnicos; las otras dos son para verificar y usan los términos del procesamiento (vista de la cámara, corrimiento, criterio de exclusión).
 
 | Pestaña y elemento | Parte de la pregunta | Principio aplicado |
 |---|---|---|
@@ -142,7 +142,7 @@ La aplicación tiene una franja fija con el nombre del puente, la fuente y la fe
 | **Explorar y verificar** · detalle de cualquier día, comparador libre, lista de hitos | Verificación | Detalles a pedido; cada cifra se puede rastrear hasta el día y la foto |
 | **Datos y método** · días por mes, motivos de exclusión, índice de cambio, método y descargas | Verificación y método | Transparencia: criterios, validación del algoritmo y datos descargables |
 
-Para que el lector no dependa de su memoria, la historia tiene botones para saltar a cualquier parte y cierra con un resumen de todos los hitos. Para que el auditor pase de una alerta a la evidencia en un paso, cada hito, cada pico del índice y el día que muestra el time-lapse tienen «Ver en detalle», que abre ese día o ese par de fechas en «Explorar y verificar». El comparador tiene tres modos (barra, lado a lado y parpadeo) y, para dos días con evidencia consecutivos, superpone el mapa de cambio del índice (`app/static/cambio/`), de modo que cada pico se puede contrastar con las zonas que lo produjeron. Todas las fotos se pueden ampliar a pantalla completa.
+Para que el lector no dependa de su memoria, la historia tiene botones para saltar a cualquier parte y cierra con un resumen de todos los hitos. Para pasar de una alerta a la evidencia en un paso, cada hito, cada pico del índice y el día que muestra el time-lapse tienen «Ver en detalle», que abre ese día o ese par de fechas en «Explorar y verificar». El comparador tiene tres modos (barra, lado a lado y parpadeo) y, para dos días con evidencia consecutivos, superpone el mapa de cambio del índice (`app/static/cambio/`), de modo que cada pico se puede contrastar con las zonas que lo produjeron. Todas las fotos se pueden ampliar a pantalla completa.
 
 El recorrido usa un componente propio de Streamlit (`st.components.v2`): la foto queda fija con `position: sticky` y, con cada desplazamiento, se calcula qué bloque de texto pasó la línea de lectura. Funcionó de forma estable dentro de las pestañas en escritorio y en celular (390 píxeles de ancho), por lo que no fue necesario recurrir a pasos con botones Anterior/Siguiente.
 
@@ -158,7 +158,7 @@ Se evaluó y se dejó fuera el conteo de personas y maquinaria, la detección au
 
 Se prefirió mostrar menos información, pero toda comprobable por quien mira la fotografía. Por la misma razón no se muestran porcentajes de avance, plazos ni montos. El índice de cambio sí se incluye porque se puede verificar: cada pico se contrasta con las fotos del día en «Explorar y verificar» y con los hitos identificados a mano, y la aplicación muestra cuántos acierta y cuántos no.
 
-En la reestructuración para el público auditor se eliminó el resumen «Qué pasó cada mes» y el mapa de calor por hora de la versión anterior: lo primero queda cubierto por el recorrido y la lista de hitos, y lo segundo por el detalle de fotos por hora de cada día y por la figura de puntos.
+En la reestructuración de la aplicación se eliminó el resumen «Qué pasó cada mes» y el mapa de calor por hora de la versión anterior: lo primero queda cubierto por el recorrido y la lista de hitos, y lo segundo por el detalle de fotos por hora de cada día y por la figura de puntos.
 
 ## 10. Limitaciones
 
