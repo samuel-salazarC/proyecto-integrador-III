@@ -8,9 +8,10 @@ App en tres pestañas:
                          estaba la obra al inicio, qué cambió (un paso por hito, con foto fija
                          que cambia al desplazarse), cómo está hoy (time-lapse) y lo que no se
                          ve (un punto por foto, por mes).
-  Explorar y verificar   para auditoría: detalle de cualquier día, comparador libre de dos
-                         fechas y lista completa de hitos con su claridad.
-  Datos y método         para auditoría: cobertura por mes, motivos de exclusión, índice de
+  Explorar y verificar   para comprobar lo que muestra la historia: detalle de cualquier día,
+                         comparador libre de dos fechas y lista completa de hitos con su
+                         claridad.
+  Datos y método         para verificar: cobertura por mes, motivos de exclusión, índice de
                          cambio visual con su validación, método y descargas.
 
 Solo lee archivos de app/ (generados por src/06_fotos_app.py y src/07_indice_cambio.py), así
@@ -332,6 +333,8 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
   [role="tablist"] > [data-testid="stTab"] {{ padding: 0.4rem 0.7rem; }}
   [role="tablist"] > [data-testid="stTab"] p {{ font-size: 0.95rem; }}
 }}
+/* Componente invisible que devuelve el foco a las pestañas (no ocupa espacio) */
+.st-key-foco_pestanas {{ display: none; }}
 /* Destinos de los saltos: quedan bajo la barra superior de Streamlit */
 .ancla {{ scroll-margin-top: 4.5rem; outline: none; }}
 /* Aviso solo en celular (Datos y método) */
@@ -376,7 +379,7 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
   .cifras.tres {{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }}
 }}
 
-/* Tablas para auditoría */
+/* Tablas para verificar */
 .tabla {{ width: 100%; border-collapse: collapse; font-size: 0.92rem; line-height: 1.4; font-variant-numeric: tabular-nums; }}
 .tabla caption {{ text-align: left; font-weight: 700; padding: 0 0 0.4rem; }}
 .tabla th, .tabla td {{ text-align: left; vertical-align: top; padding: 0.45rem 0.6rem 0.45rem 0; border-top: 1px solid {c['borde']}; }}
@@ -2200,9 +2203,15 @@ def grafico_dias_mes(dias: pd.DataFrame, c: dict) -> tuple[go.Figure, pd.DataFra
                      SIN_FOTO: dict(color=c["no"])}
     for e in ESTADOS:
         fig.add_bar(x=etiquetas, y=tabla[e], name=LEYENDA[e], marker=dict(**estilos_barra[e], line=dict(width=1.5, color=c["fondo"])),
-                    text=[str(v) if v >= 3 else "" for v in tabla[e]], textposition="inside", insidetextanchor="middle",
+                    text=[str(v) if v >= 3 and e != NO_SE_VE else "" for v in tabla[e]], textposition="inside",
+                    insidetextanchor="middle", textangle=0,
                     textfont=dict(color=c["si_texto"] if e == UTIL else c["tinta"] if e == NO_SE_VE else "#FFFFFF"),
                     hovertemplate=f"%{{x}}: %{{y}} días · {LEYENDA[e].lower()}<extra></extra>")
+    # En los tramos rayados el número va sobre un fondo sólido pequeño para que se lea sobre las rayas
+    for x, util, n in zip(etiquetas, tabla[UTIL], tabla[NO_SE_VE]):
+        if n >= 3:
+            fig.add_annotation(x=x, y=util + n / 2, text=str(n), showarrow=False, bgcolor=c["fondo"], borderpad=2,
+                               font=dict(color=c["tinta"], size=13))
     estilo_figura(fig, c, 340)
     fig.update_layout(barmode="stack", bargap=0.3, margin=dict(l=36, r=8, t=40, b=8), legend_traceorder="normal")
     fig.update_yaxes(title=None, dtick=10)
@@ -2273,7 +2282,11 @@ def grafico_indice(d: dict, c: dict) -> go.Figure:
     estilo_figura(fig, c, 380)
     fig.update_layout(barmode="overlay", margin=dict(l=40, r=8, t=56, b=8))
     fig.update_yaxes(title=dict(text="% de la zona analizada", font=dict(size=12)), range=[0, tope])
-    fig.update_xaxes(tickformat="%b", dtick="M1", ticklabelmode="period")
+    # Meses en español, centrados en cada mes; el año, en el primero y en enero (como en la cobertura)
+    meses = pd.date_range(indice["fecha"].min().to_period("M").to_timestamp(), indice["fecha"].max(), freq="MS")
+    fig.update_xaxes(tickvals=[m + pd.Timedelta(days=14) for m in meses],
+                     ticktext=[f"{MESES[m.month - 1]}<br>{m.year}" if i == 0 or m.month == 1 else MESES[m.month - 1]
+                               for i, m in enumerate(meses)])
     return fig
 
 
@@ -2453,6 +2466,39 @@ def pestana_datos(d: dict, c: dict) -> None:
 
 # ============================================================================
 
+# Al cambiar de pestaña con las flechas, Streamlit vuelve a dibujar las pestañas y a veces el foco
+# cae al <body>, así que la siguiente flecha no hace nada. Este componente invisible devuelve el
+# foco a la pestaña seleccionada si eso ocurre en los segundos siguientes a una flecha (o Inicio
+# y Fin) sobre las pestañas; un clic o toque en otra parte cancela la vigilancia.
+FOCO_PESTANAS_JS = """
+export default function () {
+  const TECLAS = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  let hasta = 0, iv = null;
+  function revisar() {
+    if (performance.now() > hasta) { clearInterval(iv); iv = null; return; }
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const t = document.querySelector('[role="tablist"] > [role="tab"][aria-selected="true"]');
+    if (t) t.focus({ preventScroll: true });
+  }
+  const alTeclear = (e) => {
+    if (!TECLAS.includes(e.key) || !(e.target instanceof Element) || !e.target.closest('[role="tab"]')) return;
+    hasta = performance.now() + 5000;
+    if (!iv) iv = setInterval(revisar, 50);
+  };
+  const alTocar = () => { hasta = 0; };
+  document.addEventListener('keydown', alTeclear, true);
+  document.addEventListener('pointerdown', alTocar, true);
+  return () => {
+    document.removeEventListener('keydown', alTeclear, true);
+    document.removeEventListener('pointerdown', alTocar, true);
+    clearInterval(iv);
+  };
+}
+"""
+
+foco_pestanas = st.components.v2.component("foco_pestanas", js=FOCO_PESTANAS_JS)
+
+
 def main() -> None:
     d = cargar()
     c = COLORES[tema()]
@@ -2463,6 +2509,7 @@ def main() -> None:
     # se dibuja la pestaña abierta.
     if "ir_pestana" in st.session_state:
         st.session_state.pestana = st.session_state.pop("ir_pestana")
+    foco_pestanas(key="foco_pestanas")
     historia, explorar, datos = st.tabs(PESTANAS, key="pestana", on_change="rerun", bind="query-params")
     if historia.open:
         with historia:
