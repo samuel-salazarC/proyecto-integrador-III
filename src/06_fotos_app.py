@@ -15,7 +15,8 @@ La app solo lee app/, así que funciona desplegada sin data/raw_data. Genera:
   app/datos/fotos.csv                   una fila por foto (las 21 644): fecha, hora y estado
                                         (útil, excluida por calidad, de noche, sin vista de
                                         la obra), sin rutas ni columnas técnicas
-  app/datos/hitos.csv                   hitos con las fotos apuntando a app/static/fotos
+  app/datos/hitos.csv                   hitos con las fotos apuntando a app/static/fotos y la
+                                        columna en_historia (sí/no) copiada de hitos.csv
   app/datos/vistas.csv                  fechas de cada vista de la cámara
   data/processed_data/alineacion_corrimientos.csv
                                         corrimiento de la cámara en cada SALTO_MENOR (el del
@@ -276,8 +277,12 @@ def main() -> None:
     salida_hitos["fecha_hora_despues"] = hitos["ruta_foto_despues"].map(info["fecha_hora"])
     salida_hitos["vista"] = hitos["encuadre_id"].map(vista).astype("Int64")
     salida_hitos = salida_hitos.sort_values(["fecha_inicio", "fecha_fin"])
+    # en_historia (sí/no): si el hito aparece en «La historia». Sin la columna, todos aparecen.
+    if "en_historia" not in salida_hitos:
+        print("AVISO: hitos.csv no tiene la columna en_historia; se marcan todos con «sí»")
+        salida_hitos["en_historia"] = "sí"
     columnas = ["fecha_inicio", "fecha_fin", "vista", "titulo", "descripcion", "frase", "foto_antes", "foto_despues",
-                "fecha_hora_antes", "fecha_hora_despues", "confianza"]
+                "fecha_hora_antes", "fecha_hora_despues", "confianza", "en_historia"]
     salida_hitos[columnas].to_csv(dir_datos / "hitos.csv", index=False)
 
     vistas = tramos.assign(vista=tramos["encuadre_id"].map(vista)).groupby("vista").agg(

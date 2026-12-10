@@ -115,6 +115,10 @@ def cargar() -> dict[str, pd.DataFrame]:
     indice = pd.read_csv(DATOS / "indice_cambio.csv", parse_dates=["fecha", "fecha_anterior"])
     for tabla in (dias, hitos, vistas, alineacion, indice):
         tabla["vista"] = tabla["vista"].astype("Int64")
+    # Solo los hitos marcados para «La historia» (columna en_historia de hitos.csv); se numeran
+    # 1..N por fecha y ese número es el mismo en todo el sitio. hitos.csv completo sigue en Descargas.
+    if "en_historia" in hitos:
+        hitos = hitos[hitos["en_historia"].astype(str).str.strip().str.lower().isin(["sí", "si"])]
     hitos = hitos.sort_values(["fecha_inicio", "fecha_fin"]).reset_index(drop=True)
     hitos["numero"] = range(1, len(hitos) + 1)
     fotos["mes"] = fotos["fecha"].dt.to_period("M")
@@ -206,6 +210,16 @@ def plural(n: int, singular: str, plural_: str | None = None) -> str:
 def palabra(n: int, mayus: bool = False) -> str:
     texto = NUMEROS[n] if 0 <= n < len(NUMEROS) else str(n)
     return mayuscula(texto) if mayus else texto
+
+
+def cambios_principales(n: int) -> str:
+    """'un cambio principal', 'cinco cambios principales' (los hitos de «La historia»)."""
+    return "un cambio principal" if n == 1 else f"{palabra(n)} cambios principales"
+
+
+def de_los_cambios(n: int) -> str:
+    """'el cambio' o 'cada uno de los cinco cambios' (bandas del índice)."""
+    return "el cambio" if n == 1 else f"cada uno de los {palabra(n)} cambios"
 
 
 def mayuscula(texto: str) -> str:
@@ -1183,7 +1197,7 @@ def recorrido(d: dict, c: dict) -> None:
     hitos = d["hitos"]
     n = len(hitos)
     seccion("Partes 1 y 2 · Al inicio y qué cambió",
-            f"{palabra(n, True) if n < len(NUMEROS) else n} {'cambio visible' if n == 1 else 'cambios visibles'} en la obra"
+            f"{mayuscula(cambios_principales(n))} en el puente"
             if n else "Cómo estaba la obra al inicio", parte=2 if n else 1)
     st.html('<p class="entrada">¿Qué se puede comprobar de esta obra con las fotos de una cámara?</p>')
     if n:
@@ -1614,14 +1628,20 @@ def cierre_historia(d: dict) -> str | None:
                    "plazos o el avance de la obra.")
     if hitos.empty:
         return no_permiten
+    # Meses del primer y el último cambio de la historia: «en noviembre de 2025», «entre octubre y
+    # noviembre de 2025» o «entre diciembre de 2025 y enero de 2026».
     a, b = hitos["fecha_inicio"].min().to_period("M"), hitos["fecha_fin"].max().to_period("M")
+    if a == b:
+        cuando = f"en {minuscula(mes_largo(a))}"
+    elif a.year == b.year:
+        cuando = f"entre {MESES_LARGO[a.month - 1]} y {minuscula(mes_largo(b))}"
+    else:
+        cuando = f"entre {minuscula(mes_largo(a))} y {minuscula(mes_largo(b))}"
     n = len(hitos)
-    afirmar = (f"Las fotos permiten afirmar que entre {minuscula(mes_largo(a))} y {minuscula(mes_largo(b))} hubo "
-               f"{plural(n, 'cambio visible', 'cambios visibles')}" if a != b else
-               f"Las fotos permiten afirmar que en {minuscula(mes_largo(a))} hubo {plural(n, 'cambio visible', 'cambios visibles')}")
+    afirmar = f"Las fotos permiten afirmar que {cuando} hubo {cambios_principales(n)} en el puente"
     uso = hito_en_uso(hitos)
     if uso is not None:
-        afirmar += f" y que desde el {fecha_larga(uso['fecha_fin'])} circulan vehículos sobre el puente"
+        afirmar += f" y que desde el {fecha_larga(uso['fecha_fin'])} circulan vehículos sobre él"
     return f"{afirmar}. {no_permiten}"
 
 
@@ -2178,7 +2198,7 @@ def ver_pico(d: dict) -> None:
 
 
 def indice_cambio(d: dict, c: dict) -> None:
-    indice = d["indice"]
+    indice, hitos = d["indice"], d["hitos"]
     con = indice[indice["indice"].notna()]
     picos = con[con["pico"]]
     seccion("Índice de cambio visual", "Qué parte de la imagen cambia de un día con evidencia al siguiente",
@@ -2202,15 +2222,15 @@ def indice_cambio(d: dict, c: dict) -> None:
                 for r in picos.sort_values("fecha").itertuples()}
     st.pills("Ver un pico en detalle (abre el par de fotos en «Explorar y verificar»; también puede tocar una barra)",
              list(opciones), format_func=lambda k: opciones[k], key="pico_detalle", on_change=ver_pico, args=(d,))
-    st.caption("Bandas azules numeradas: ventana de cada hito (de la foto de antes a la de después). Línea punteada "
-               "horizontal: umbral de pico de cada vista.")
+    st.caption(f"Bandas azules numeradas: ventana de {de_los_cambios(len(hitos))} de «La historia» (de la foto de antes "
+               "a la de después). Línea punteada horizontal: umbral de pico de cada vista.")
     sin = indice[indice["indice"].isna()]
     descripcion(
         f"Barras por día con evidencia, {rango_largo(con['fecha'].min(), con['fecha'].max())}: {len(con)} días con "
         f"índice, de {decimal(con['indice'].min())} % a {decimal(con['indice'].max())} % (mediana {decimal(con['indice'].median())} %). "
         f"{len(picos)} días son pico (barras oscuras). {len(sin)} días no tienen índice: el primero de cada vista y "
         f"{int(sin['registro'].eq('sin registro').sum())} que no se pudieron alinear con su día anterior (marcados con ×). "
-        "Las bandas sombreadas son las ventanas de los hitos.")
+        f"Las bandas sombreadas son las ventanas de {de_los_cambios(len(hitos))} de «La historia».")
 
     with st.expander("Cómo se calcula"):
         st.markdown(
@@ -2234,7 +2254,8 @@ def descargas() -> None:
     archivos = [
         ("dias.csv", "Un día por fila: estado, vista, fotos, fotos útiles, foto del día y fotos excluidas por motivo."),
         ("fotos.csv", "Una fila por foto (21 644): fecha, hora y estado (útil, excluida por calidad, de noche, sin vista de la obra)."),
-        ("hitos.csv", "Hitos identificados: fechas, título, descripción, fotos de antes y después y confianza (claridad)."),
+        ("hitos.csv", "Todos los hitos identificados: fechas, título, descripción, fotos de antes y después, confianza "
+                      "(claridad) y si aparecen en «La historia» (en_historia)."),
         ("indice_cambio.csv", "Índice de cambio visual por día: día anterior comparado, registro, índice y pico."),
         ("alineacion_dia.csv", "Transformación de cada día al marco del primer día de su vista (registro de la cámara)."),
         ("vistas.csv", "Fechas de cada vista de la cámara."),
