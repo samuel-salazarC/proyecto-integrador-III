@@ -8,11 +8,10 @@ App en tres pestañas:
                          estaba la obra al inicio, qué cambió (un paso por hito, con foto fija
                          que cambia al desplazarse), cómo está hoy (time-lapse) y lo que no se
                          ve (un punto por foto, por mes).
-  Explorar y verificar   para comprobar lo que muestra la historia: detalle de cualquier día,
-                         comparador libre de dos fechas y lista completa de hitos con su
-                         claridad.
+  Explorar y verificar   para comprobar lo que muestra la historia: detalle de cualquier día y
+                         comparador libre de dos fechas.
   Datos y método         para verificar: cobertura por mes, motivos de exclusión, índice de
-                         cambio visual con su validación, método y descargas.
+                         cambio visual, método y descargas.
 
 Solo lee archivos de app/ (generados por src/06_fotos_app.py y src/07_indice_cambio.py), así
 que funciona desplegada sin las fotos originales. Las fotos de app/static/ se sirven por URL
@@ -79,10 +78,6 @@ COLORES = {
              "hueco": "rgba(232,116,59,0.16)", "banda": "rgba(61,155,224,0.16)",
              "util": "#3D9BE0", "calidad": "#C8921A", "noche": "#9C78E0", "sinvista": "#E8743B"},
 }
-CLARIDAD = {"alta": "muy claro", "media": "claro", "baja": "poco claro"}  # según la confianza de hitos.csv
-CRITERIO_CLARIDAD = {"muy claro": "cualquier persona ve el cambio sin que se le indique dónde mirar",
-                     "claro": "se ve, pero hay que señalar la zona",
-                     "poco claro": "requiere interpretación; otra persona podría no estar de acuerdo"}
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 MESES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
                "septiembre", "octubre", "noviembre", "diciembre"]
@@ -222,18 +217,9 @@ def minuscula(texto: str) -> str:
     return texto[:1].lower() + texto[1:]
 
 
-def enumerar(partes: list[str]) -> str:
-    """['a', 'b', 'c'] -> 'a, b y c'."""
-    return partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
-
-
 def alt_foto(f: pd.Timestamp, extra: str = "") -> str:
     return (f"Foto de la cámara tomada el {fecha_larga(f, dia_semana=True)} a las {hora(f)}: "
             f"vista del puente sobre el río María Aguilar y la vía a su alrededor.{(' ' + extra) if extra else ''}")
-
-
-def claridad(h) -> str | None:
-    return CLARIDAD.get(str(h["confianza"]).strip().lower())
 
 
 def tema() -> str:
@@ -402,16 +388,9 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
 .tabla td.n, .tabla th.n {{ text-align: right; white-space: nowrap; }}
 .tabla .tenue {{ color: {c['tenue']}; }}
 .envoltura {{ overflow-x: auto; }}
-.marca {{ display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; }}
-.marca::before {{ content: ""; width: 0.7em; height: 0.7em; border-radius: 50%; box-sizing: border-box; }}
-.marca.si::before {{ background: {c['tinta']}; }}
-.marca.no::before {{ border: 1.5px solid {c['tenue']}; }}
 .leyenda {{ display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.9rem; color: {c['tenue']}; margin: 0.25rem 0; }}
 .leyenda span::before {{ content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em;
                         vertical-align: -0.05em; border-radius: 2px; background: var(--c); }}
-.claridad {{ display: inline-block; margin: 0; padding: 0.3rem 0.75rem; border: 1px solid {c['borde']};
-             border-radius: 999px; font-size: 0.9rem; color: {c['tenue']}; }}
-.claridad b {{ color: {c['tinta']}; }}
 .entrada {{ margin: 0.2rem 0 0.5rem; font-family: "Source Serif 4", Georgia, serif; font-weight: 600;
             font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem); line-height: 1.35; color: {c['tinta']}; max-width: 52ch; }}
 .cierre {{ margin: 0 0 1rem; font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem); line-height: 1.5; color: {c['tinta']}; max-width: 62ch; }}
@@ -777,7 +756,7 @@ def mostrar_comparacion(d: dict, c: dict, a: pd.Series, b: pd.Series, texto_a: s
 # Navegación: del dato a la evidencia
 # ============================================================================
 
-# «Ver en detalle» (hitos, picos del índice, días del time-lapse) deja elegidos el día y, si
+# «Ver en detalle» (picos del índice y días del time-lapse) deja elegidos el día y, si
 # corresponde, el par de fechas en «Explorar y verificar», cambia a esa pestaña (las pestañas
 # guardan su estado: st.tabs con key y on_change) y desplaza la página hasta la sección. Como
 # la pestaña es un widget, no se puede cambiar después de dibujarla: se guarda en
@@ -833,7 +812,6 @@ export default function (component) {
 """
 
 desplazar_componente = st.components.v2.component("desplazar", js=DESPLAZAR_JS)
-
 
 
 # ============================================================================
@@ -1163,15 +1141,6 @@ def frase_hito(h) -> str:
     """Frase corta de la tarjeta (columna «frase» de hitos.csv); si falta, la descripción completa."""
     frase = getattr(h, "frase", None)
     return frase if isinstance(frase, str) and frase.strip() else h.descripcion
-
-
-def detalle_hito(h) -> dict:
-    """Par de fechas del hito para «Ver en detalle» y el aviso que se muestra al llegar."""
-    a, b = h.fecha_hora_antes.normalize(), h.fecha_hora_despues.normalize()
-    return {"a": f"{a:%Y-%m-%d}", "b": f"{b:%Y-%m-%d}",
-            "texto": f"Cambio {h.numero}, {minuscula(h.titulo)}: comparador con el {fecha(a)} y el {fecha(b)}, y detalle "
-                     f"del {fecha(b)}.",
-            "aria": f"Ver en detalle el cambio {h.numero}: {h.titulo}"}
 
 
 def datos_recorrido(d: dict, c: dict) -> dict:
@@ -1669,7 +1638,6 @@ def pestana_historia(d: dict, c: dict) -> None:
     recorrido(d, c)
     hoy(d)
     lo_que_no_se_ve(d, c)
-    resumen_historia(d, c)
     st.html('<div class="seccion" aria-hidden="true"></div>')
     cierre = cierre_historia(d)
     if cierre:
@@ -1960,79 +1928,6 @@ def datos_calendario(dias: pd.DataFrame, c: dict, modo: str, primera: str | None
             "primera": primera, "segunda": segunda, "dia": dia}
 
 
-# Lista de hitos (resumen al final de la historia y lista completa en «Explorar y verificar»):
-# un elemento por hito con número, título, fechas y claridad, y un botón «Ver en detalle» que
-# deja ese par de fechas en el comparador. En la lista completa se agregan vista y descripción.
-HITOS_CSS = """
-.lh { font-family: var(--st-font, sans-serif); color: var(--st-text-color); list-style: none; margin: 0; padding: 0; }
-.lh li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; column-gap: 0.75rem; row-gap: 0.15rem;
-  align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--borde); }
-.lh li:last-child { border-bottom: 1px solid var(--borde); }
-.lh .n { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; align-self: start; padding-top: 0.15rem; }
-.lh .linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; min-width: 0; line-height: 1.35; }
-.lh .linea b { font-weight: 700; }
-.lh .meta { font-size: 0.88rem; opacity: 0.78; white-space: nowrap; }
-.lh .clar { font-size: 0.85rem; white-space: nowrap; padding: 0.15rem 0.55rem; border: 1px solid var(--borde); border-radius: 999px; }
-.lh .desc { grid-column: 2 / 3; font-size: 0.93rem; line-height: 1.45; margin: 0.15rem 0 0; opacity: 0.9; }
-.lh button { min-height: 44px; padding: 0 0.85rem; border-radius: 0.6rem; border: 1px solid var(--borde); background: transparent;
-  color: inherit; font: 600 0.9rem/1 var(--st-font, sans-serif); cursor: pointer; white-space: nowrap; grid-column: 3; grid-row: 1; }
-.lh button:hover { border-color: var(--st-text-color); }
-.lh button:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
-.lh.tabla li { align-items: start; padding: 0.7rem 0; }
-@media (max-width: 560px) {
-  .lh li { grid-template-columns: 1.6rem minmax(0, 1fr); }
-  .lh button { grid-column: 2; grid-row: auto; justify-self: start; margin-top: 0.3rem; }
-  .lh .desc { grid-column: 2; }
-}
-"""
-
-HITOS_JS = """
-export default function (component) {
-  const { data, parentElement, setTriggerValue } = component;
-  parentElement.querySelectorAll('.lh').forEach((e) => e.remove());
-  const raiz = document.createElement('ol');
-  raiz.className = 'lh ' + data.modo;
-  raiz.setAttribute('aria-label', data.titulo);
-  raiz.style.setProperty('--borde', data.borde);
-  parentElement.appendChild(raiz);
-  raiz.innerHTML = data.hitos.map((h, k) => '<li><span class="n" aria-hidden="true">' + h.n + '</span>' +
-    '<div class="linea"><b>' + h.titulo + '</b><span class="meta">' + h.meta + '</span>' +
-    (h.clar ? '<span class="clar">' + h.clar + '</span>' : '') + '</div>' +
-    (h.desc ? '<p class="desc">' + h.desc + '</p>' : '') +
-    '<button type="button" data-k="' + k + '" aria-label="' + h.detalle.aria + '">Ver en detalle →</button></li>').join('');
-  raiz.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    const h = data.hitos[Number(b.dataset.k)];
-    setTriggerValue('detalle', { a: h.detalle.a, b: h.detalle.b, texto: h.detalle.texto });
-  }));
-  return () => raiz.remove();
-}
-"""
-
-hitos_componente = st.components.v2.component("lista_hitos", css=HITOS_CSS, js=HITOS_JS)
-
-
-def mostrar_hitos(d: dict, c: dict, modo: str, key: str) -> None:
-    hitos = d["hitos"]
-    filas = []
-    for h in hitos.itertuples():
-        clar = claridad(pd.Series(h._asdict()))
-        filas.append({"n": int(h.numero), "titulo": html.escape(h.titulo),
-                      "meta": rango(h.fecha_inicio, h.fecha_fin) + (f" · vista {h.vista}" if modo == "tabla" else ""),
-                      "clar": html.escape(clar) if clar else "", "detalle": detalle_hito(h),
-                      "desc": html.escape(h.descripcion) if modo == "tabla" else ""})
-    resultado = hitos_componente(data={"modo": modo, "hitos": filas, "borde": c["borde"],
-                                       "titulo": "Resumen de los cambios" if modo == "resumen" else "Lista de hitos"},
-                                 key=key, on_detalle_change=lambda: None)
-    atender_detalle(getattr(resultado, "detalle", None))
-
-
-def resumen_historia(d: dict, c: dict) -> None:
-    if d["hitos"].empty:
-        return
-    seccion("Resumen", "Los cambios, de un vistazo",
-            "Número, fechas y qué tan claro se ve cada cambio. «Ver en detalle» abre sus fotos en «Explorar y verificar».")
-    mostrar_hitos(d, c, "resumen", "resumen_hitos")
-
 
 # ============================================================================
 # Explorar y verificar
@@ -2173,24 +2068,12 @@ def comparar(d: dict, c: dict) -> None:
             st.rerun()
 
 
-def lista_hitos(d: dict, c: dict) -> None:
-    hitos = d["hitos"]
-    seccion("Hitos", f"Los {len(hitos)} cambios identificados y su claridad" if len(hitos) else "Sin hitos identificados",
-            "Se identificaron a mano, comparando una foto por semana y luego una por día. La claridad la asignó el "
-            "equipo al revisar las dos fotos a tamaño completo. «Ver en detalle» lleva el par de fotos al comparador.")
-    if hitos.empty:
-        return
-    mostrar_hitos(d, c, "tabla", "lista_hitos")
-    st.caption(" · ".join(f"**{mayuscula(k)}:** {v}" for k, v in CRITERIO_CLARIDAD.items()))
-
-
 def pestana_explorar(d: dict, c: dict) -> None:
     st.html('<p class="bajada" style="margin-top:0.75rem">Para verificar lo que muestra «La historia»: el detalle '
-            'de cada día, un comparador libre y la lista completa de hitos. Aquí se usan los términos del '
+            'de cada día y un comparador libre de dos fechas. Aquí se usan los términos del '
             'procesamiento (vista de la cámara, corrimiento, criterio de exclusión).</p>')
     dia_por_dia(d, c)
     comparar(d, c)
-    lista_hitos(d, c)
     destino = st.session_state.pop("desplazar", None)
     if destino:
         desplazar_componente(data=destino, key="desplazar")
@@ -2243,21 +2126,6 @@ def grafico_motivos(dias: pd.DataFrame, c: dict) -> tuple[go.Figure, pd.Series]:
     fig.update_xaxes(showticklabels=False, showgrid=False)
     fig.update_yaxes(showgrid=False, automargin=True)
     return fig, totales
-
-
-def validacion(indice: pd.DataFrame, hitos: pd.DataFrame) -> tuple[pd.DataFrame, float]:
-    """Por hito: días con índice en su ventana (fecha_inicio, fecha_fin], índice máximo y si
-    coincide con un pico. Devuelve también las coincidencias esperadas por azar."""
-    con = indice[indice["indice"].notna()]
-    tasa = con.groupby("vista")["pico"].mean()
-    filas, esperado = [], 0.0
-    for h in hitos.itertuples():
-        ventana = con[(con["fecha"] > h.fecha_inicio) & (con["fecha"] <= h.fecha_fin)]
-        esperado += 1 - (1 - float(tasa.get(h.vista, 0))) ** len(ventana)
-        filas.append({"numero": h.numero, "titulo": h.titulo, "rango": rango(h.fecha_inicio, h.fecha_fin),
-                      "dias": len(ventana), "maximo": ventana["indice"].max() if len(ventana) else np.nan,
-                      "coincide": bool(ventana["pico"].any())})
-    return pd.DataFrame(filas), esperado
 
 
 def grafico_indice(d: dict, c: dict) -> go.Figure:
@@ -2319,14 +2187,10 @@ def ver_pico(d: dict) -> None:
 
 
 def indice_cambio(d: dict, c: dict) -> None:
-    indice, hitos = d["indice"], d["hitos"]
-    val, esperado = validacion(indice, hitos)
-    coinciden = int(val["coincide"].sum()) if len(val) else 0
+    indice = d["indice"]
     con = indice[indice["indice"].notna()]
     picos = con[con["pico"]]
-    en_hito = picos[picos["fecha"].apply(lambda f: ((hitos["fecha_inicio"] < f) & (hitos["fecha_fin"] >= f)).any())]
-    seccion("Índice de cambio visual",
-            f"El índice marca {coinciden} de {len(val)} hitos; por azar marcaría unos {esperado:.0f}",
+    seccion("Índice de cambio visual", "Qué parte de la imagen cambia de un día con evidencia al siguiente",
             "Mide qué parte de la imagen cambió respecto del día con evidencia anterior. Sirve como alerta para revisar "
             "días concretos, no para identificar cambios por sí solo.")
     st.html('<p class="solo-celular">Para revisar con detalle se recomienda una computadora o el teléfono en horizontal; '
@@ -2357,26 +2221,6 @@ def indice_cambio(d: dict, c: dict) -> None:
         f"{int(sin['registro'].eq('sin registro').sum())} que no se pudieron alinear con su día anterior (marcados con ×). "
         "Las bandas sombreadas son las ventanas de los hitos.")
 
-    filas = "".join(
-        f"<tr><td class='n'>{r.numero}</td><td>{html.escape(r.titulo)}<br><span class='tenue'>{r.rango}</span></td>"
-        f"<td class='n'>{r.dias}</td><td class='n'>{'' if pd.isna(r.maximo) else decimal(r.maximo) + ' %'}</td>"
-        f"<td><span class='marca {'si' if r.coincide else 'no'}'>{'Sí' if r.coincide else 'No'}</span></td></tr>"
-        for r in val.itertuples())
-    st.html(f"<div class='envoltura'><table class='tabla'><caption>Validación contra los hitos</caption><thead><tr>"
-            f"<th class='n'>N.º</th><th>Hito</th><th class='n'>Días con índice</th><th class='n'>Índice máx.</th>"
-            f"<th>¿Pico?</th></tr></thead><tbody>{filas}</tbody></table></div>")
-    st.caption("Días con índice: días con evidencia dentro de la ventana del hito (de la foto de antes, excluida, a la "
-               "de después). ¿Pico?: si alguno de esos días está en el 10 % más alto de su vista.")
-    no = val.loc[~val["coincide"], "numero"].astype(str).tolist()
-    st.markdown(
-        f"**Qué tan útil es.** Coincide con un pico en {coinciden} de {len(val)} hitos, cuando por azar se esperarían "
-        f"unos {decimal(esperado)}; de {len(picos)} picos, {len(en_hito)} caen dentro de un hito. Detecta cambios grandes de "
-        "estructura (la losa, el pavimento, maquinaria que llega) y no detecta cambios finos o lejanos "
-        + (f"(hitos {enumerar(no)}: barandas, líneas pintadas, la perforadora que se retira al fondo, tierra removida). "
-           if no else ". ")
-        + "Los picos sin hito corresponden, en la revisión de sus fotos, a tráfico detenido en la segunda vista, "
-          "maquinaria que cambia de lugar y ramas cercanas a la cámara. Los parámetros se ajustaron mirando los picos "
-          "falsos con estos mismos hitos, así que esta validación es optimista.")
     with st.expander("Cómo se calcula"):
         st.markdown(
             "1. **Imagen del día:** mediana de hasta 5 fotos utilizables tomadas a menos de 60 minutos de la foto del "
