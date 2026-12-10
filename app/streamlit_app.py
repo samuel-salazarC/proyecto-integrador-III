@@ -3,8 +3,8 @@
 App en tres pestañas:
 
   La historia            para la ciudadanía, sin tecnicismos. Lo esencial arriba (nombre de la
-                         obra como título, periodo observado, fecha del estado destacada, tres
-                         cifras y la fuente) y un recorrido en tres partes más un cierre: cómo
+                         obra como título, subtítulo con el periodo observado, tres líneas de
+                         color y la fuente) y un recorrido en tres partes más un cierre: cómo
                          estaba la obra al inicio, qué cambió (un paso por hito, con foto fija
                          que cambia al desplazarse), cómo está hoy (time-lapse) y lo que no se
                          ve (un punto por foto, por mes).
@@ -306,14 +306,29 @@ h2 {{ font-size: clamp(1.5rem, 1.15rem + 1.8vw, 2.3rem) !important; line-height:
 h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height: 1.2 !important; }}
 [data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] p {{ max-width: 68ch; }}
 
-/* Pestañas: zona táctil de 44 px, texto legible y nombres completos (si no caben, la fila se
-   desplaza en horizontal en vez de cortarlos) */
-[data-baseweb="tab-list"] {{ overflow-x: auto; scrollbar-width: none; }}
-[data-baseweb="tab-list"] button {{ min-height: 44px; flex-shrink: 0; }}
-[data-baseweb="tab-list"] button p {{ font-size: 1rem; font-weight: 600; white-space: nowrap; }}
+/* Pestañas como botones: borde redondeado, texto en negrita y zona táctil de 44 px; la activa con
+   fondo «si». En pantallas angostas pasan a una segunda fila en vez de cortar los nombres. El
+   relleno de la fila deja ver el contorno de foco. */
+[role="tablist"]:has(> [data-testid="stTab"]) {{ display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none;
+                                                  padding: 5px 5px 0.6rem; border: 0; box-shadow: none; }}
+[role="tablist"] > [data-testid="stTab"] {{ display: flex; align-items: center; flex-shrink: 0; min-height: 44px;
+    padding: 0.4rem 1.05rem; margin: 0; border: 1.5px solid {c['tenue']}; border-radius: 0.65rem; background: transparent;
+    cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; }}
+[role="tablist"] > [data-testid="stTab"] p {{ margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.2;
+    white-space: nowrap; color: {c['tinta']}; }}
+[role="tablist"] > [data-testid="stTab"]:hover {{ background: {c['fondo2']}; border-color: {c['tinta']}; }}
+[role="tablist"] > [data-testid="stTab"][aria-selected="true"] {{ background: {c['si']}; border-color: {c['si']}; }}
+[role="tablist"] > [data-testid="stTab"][aria-selected="true"] p {{ color: {c['si_texto']}; }}
+[role="tablist"] > [data-testid="stTab"]:focus-visible {{ outline: 3px solid {c['tinta']}; outline-offset: 2px; }}
+[role="tablist"] > [data-testid="stTab"] .react-aria-SelectionIndicator {{ display: none; }}
+@media (prefers-reduced-motion: reduce) {{ [role="tablist"] > [data-testid="stTab"] {{ transition: none; }} }}
+@media (max-width: 640px) {{
+  [role="tablist"]:has(> [data-testid="stTab"]) {{ flex-wrap: wrap; overflow-x: visible; }}
+}}
 @media (max-width: 420px) {{
-  [data-baseweb="tab-list"] {{ gap: 0.9rem; }}
-  [data-baseweb="tab-list"] button p {{ font-size: 0.93rem; }}
+  [role="tablist"]:has(> [data-testid="stTab"]) {{ gap: 0.4rem; }}
+  [role="tablist"] > [data-testid="stTab"] {{ padding: 0.4rem 0.7rem; }}
+  [role="tablist"] > [data-testid="stTab"] p {{ font-size: 0.95rem; }}
 }}
 /* Destinos de los saltos: quedan bajo la barra superior de Streamlit */
 .ancla {{ scroll-margin-top: 4.5rem; outline: none; }}
@@ -334,10 +349,10 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
 .subtitulo {{ margin: 0 0 1.4rem; font-family: "Source Serif 4", Georgia, serif; font-weight: 600;
               font-size: clamp(1.1rem, 1.03rem + 0.4vw, 1.3rem); line-height: 1.3; color: {c['tenue']}; max-width: 52ch; }}
 .fuente {{ margin: 1.25rem 0 0; font-size: 0.85rem; line-height: 1.4; color: {c['tenue']}; max-width: 68ch; }}
-.estado {{ margin: 0.1rem 0 1.4rem; padding-left: 0.9rem; border-left: 4px solid {c['si']}; color: {c['tinta']}; }}
-.estado .rotulo {{ display: block; font-size: clamp(1rem, 0.96rem + 0.3vw, 1.15rem); line-height: 1.35; color: {c['tenue']}; }}
-.estado .fecha {{ display: block; margin-top: 0.15rem; font-family: "Source Serif 4", Georgia, serif; font-weight: 700;
-                  font-size: clamp(1.7rem, 1.3rem + 1.8vw, 2.6rem); line-height: 1.1; letter-spacing: -0.01em; }}
+.lineas {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 0.25rem 0 0; }}
+.lineas span {{ height: 3px; background: {c['borde']}; }}
+.lineas .si {{ background: {c['si']}; }} .lineas .tenue {{ background: {c['tenue']}; }} .lineas .no {{ background: {c['no']}; }}
+@media (max-width: 640px) {{ .lineas {{ gap: 0.6rem; }} }}
 .seccion {{ margin: 3rem 0 0.75rem; border-top: 1px solid {c['borde']}; }}
 .partes {{ display: flex; gap: 4px; margin: 0 0 0.4rem; }}
 .partes span {{ width: 1.6rem; height: 4px; border-radius: 2px; background: {c['borde']}; }}
@@ -803,61 +818,33 @@ desplazar_componente = st.components.v2.component("desplazar", js=DESPLAZAR_JS)
 # ============================================================================
 
 def titular_portada(dias: pd.DataFrame) -> str:
-    dias_con_foto = dias.loc[dias["fotos"].gt(0), "fecha"]
-    meses = round((dias_con_foto.max() - dias_con_foto.min()).days / 30.44)
-    if meses < 2:
-        return "La obra vista por una cámara"
-    return f"{palabra(meses, True)} meses de obra vistos por una cámara"
-
-
-def estado_obra(hitos: pd.DataFrame) -> tuple[str, str, pd.Timestamp] | None:
-    """(rótulo, frase, fecha) del estado más reciente que muestran las fotos: desde cuándo circulan
-    vehículos o, si eso no se ve, el último cambio visible."""
-    uso = hito_en_uso(hitos)
-    if uso is not None:
-        return ("En las fotos circulan vehículos sobre el puente desde el",
-                "En las fotos circulan vehículos sobre el puente desde el", uso["fecha_fin"])
-    if len(hitos):
-        ultimo = hitos.sort_values("fecha_fin").iloc[-1]
-        return (f"Último cambio visible en las fotos: {minuscula(ultimo['titulo'])}",
-                f"Último cambio visible en las fotos: {minuscula(ultimo['titulo'])}, el", ultimo["fecha_fin"])
-    return None
+    """'De octubre de 2025 a abril de 2026, vistos por una cámara': meses de la primera y la
+    última foto (el año de la primera solo si cambia)."""
+    con_foto = dias.loc[dias["fotos"].gt(0), "fecha"]
+    a, b = con_foto.min(), con_foto.max()
+    if (a.year, a.month) == (b.year, b.month):
+        return f"{mes_largo(a.to_period('M'))}, vistos por una cámara"
+    inicio = MESES_LARGO[a.month - 1] + ("" if a.year == b.year else f" de {a.year}")
+    return f"De {inicio} a {MESES_LARGO[b.month - 1]} de {b.year}, vistos por una cámara"
 
 
 def frase_estado(hitos: pd.DataFrame) -> str | None:
-    estado = estado_obra(hitos)
-    return None if estado is None else f"{estado[1]} {fecha_larga(estado[2])}."
-
-
-def html_estado(hitos: pd.DataFrame) -> str:
-    """Fecha del estado como dato destacado: rótulo corto arriba y la fecha en grande."""
-    estado = estado_obra(hitos)
-    if estado is None:
-        return ""
-    rotulo, _, f = estado
-    return (f'<p class="estado"><span class="rotulo">{html.escape(rotulo)}</span>'
-            f'<time class="fecha" datetime="{f:%Y-%m-%d}">{html.escape(fecha_larga(f))}</time></p>')
-
-
-def cifras_portada(dias: pd.DataFrame, hitos: pd.DataFrame) -> list[tuple[str, str, str, str]]:
-    """(clase, número, unidad, texto) de cada cifra, calculadas de los datos."""
-    cifras = []
     uso = hito_en_uso(hitos)
     if uso is not None:
-        primero = hitos.iloc[0]
-        semanas = round((uso["fecha_fin"] - primero["fecha_inicio"]).days / 7)
-        cifras.append(("si", str(semanas), "semanas" if semanas != 1 else "semana",
-                       f"entre el primer cambio visible ({fecha(primero['fecha_inicio'], anio=False)}) "
-                       "y los primeros vehículos"))
+        return f"En las fotos circulan vehículos sobre el puente desde el {fecha_larga(uso['fecha_fin'])}."
     if len(hitos):
-        cifras.append(("si", str(len(hitos)), "cambios" if len(hitos) != 1 else "cambio",
-                       f"visibles en las fotos, {rango(hitos['fecha_inicio'].min(), hitos['fecha_fin'].max())}"))
-    tramos = tramos_sin_evidencia(dias)
-    if len(tramos):
-        hueco = tramos.iloc[0]
-        cifras.append(("no", str(int(hueco["dias"])), "días" if hueco["dias"] != 1 else "día",
-                       f"seguidos sin fotos de la obra, {rango(hueco['inicio'], hueco['fin'])}"))
-    return cifras
+        ultimo = hitos.sort_values("fecha_fin").iloc[-1]
+        return f"Último cambio visible en las fotos: {minuscula(ultimo['titulo'])}, el {fecha_larga(ultimo['fecha_fin'])}."
+    return None
+
+
+# Tres líneas decorativas bajo el subtítulo con los colores del sitio: «si», «tenue» y «no».
+LINEAS_PORTADA = ["si", "tenue", "no"]
+
+
+def html_lineas_portada() -> str:
+    return ('<div class="lineas" aria-hidden="true">'
+            + "".join(f'<span class="{k}"></span>' for k in LINEAS_PORTADA) + "</div>")
 
 
 def html_cifras(cifras: list[tuple[str, str, str, str]], clase: str = "") -> str:
@@ -868,13 +855,9 @@ def html_cifras(cifras: list[tuple[str, str, str, str]], clase: str = "") -> str
 
 
 def lo_esencial(d: dict) -> None:
-    dias, hitos = d["dias"], d["hitos"]
     st.title(f"Construcción del {minuscula(NOMBRE_OBRA)}", anchor=False)
-    st.html(f'<p class="subtitulo">{html.escape(titular_portada(dias))}</p>')
-    estado = html_estado(hitos)
-    if estado:
-        st.html(estado)
-    st.html(html_cifras(cifras_portada(dias, hitos)))
+    st.html(f'<p class="subtitulo">{html.escape(titular_portada(d["dias"]))}</p>')
+    st.html(html_lineas_portada())
     st.html(f'<p class="fuente">Fuente: {html.escape(FUENTE)}</p>')
 
 
