@@ -4,14 +4,13 @@ App en tres pestañas:
 
   La historia            para la ciudadanía, sin tecnicismos. Lo esencial arriba (nombre de la
                          obra como título, subtítulo con el periodo observado, tres líneas de
-                         color y la fuente) y un recorrido en tres partes más un cierre: cómo
-                         estaba la obra al inicio, qué cambió (un paso por hito, con foto fija
-                         que cambia al desplazarse), cómo está hoy (time-lapse) y lo que no se
-                         ve (un punto por foto, por mes).
+                         color y la fuente), un recorrido en tres partes (cómo estaba la obra
+                         al inicio, qué cambió: un paso por hito, con foto fija que cambia al
+                         desplazarse; y cómo está hoy: time-lapse) y un cierre de dos frases.
   Explorar y verificar   para comprobar lo que muestra la historia: detalle de cualquier día y
                          comparador libre de dos fechas.
-  Datos y método         para verificar: cobertura por mes, motivos de exclusión, índice de
-                         cambio visual, método y descargas.
+  Ficha técnica          para verificar: cobertura por mes, fotos por mes (un punto por foto),
+                         motivos de exclusión, índice de cambio visual, método y descargas.
 
 Solo lee archivos de app/ (generados por src/06_fotos_app.py y src/07_indice_cambio.py), así
 que funciona desplegada sin las fotos originales. Las fotos de app/static/ se sirven por URL
@@ -94,7 +93,7 @@ FOTO_PROPORCION = "5 / 4"
 FOTO_ANCHO, FOTO_ALTO = 960, 768  # tamaño de las fotos de app/static/fotos
 ANCHO_CONTENIDO = 960
 MINUTOS_LEJOS_MEDIODIA = 30  # en el time-lapse se señala la hora si la foto se aleja más de esto de las 12:00
-TOTAL_PARTES = 4
+TOTAL_PARTES = 3
 # Qué muestra cada vista de la cámara (vistas.csv); una vista sin descripción se nombra solo por su número.
 DESCRIPCION_VISTA = {1: "el puente de frente", 2: "casi solo tráfico"}
 
@@ -338,7 +337,7 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
 .st-key-foco_pestanas {{ display: none; }}
 /* Destinos de los saltos: quedan bajo la barra superior de Streamlit */
 .ancla {{ scroll-margin-top: 4.5rem; outline: none; }}
-/* Aviso solo en celular (Datos y método) */
+/* Aviso solo en celular (Ficha técnica) */
 .solo-celular {{ display: none; }}
 /* Índice de cambio: en celular el gráfico conserva un ancho legible y se desplaza en horizontal */
 @media (max-width: 640px) {{
@@ -519,14 +518,6 @@ function abrirVisor(raiz, fotos, inicial) {
 def componente(nombre: str, css: str, js: str):
     """Componente propio con el visor a pantalla completa disponible (abrirVisor)."""
     return st.components.v2.component(nombre, css=css + VISOR_CSS, js=VISOR_JS + js)
-
-
-def css_transform(t: dict | None) -> str:
-    return f"translate({t['tx']}%,{t['ty']}%) rotate({t['rot']}deg) scale({t['escala']})" if t else "none"
-
-
-def css_ventana(v: dict | None) -> str:
-    return f"scale({v['zoom']}) translate({-v['vx']}%,{-v['vy']}%)" if v else "none"
 
 
 # ============================================================================
@@ -761,7 +752,7 @@ def mostrar_comparacion(d: dict, c: dict, a: pd.Series, b: pd.Series, texto_a: s
 # guardan su estado: st.tabs con key y on_change) y desplaza la página hasta la sección. Como
 # la pestaña es un widget, no se puede cambiar después de dibujarla: se guarda en
 # «ir_pestana» y se aplica al comienzo de la siguiente ejecución, antes de st.tabs.
-PESTANAS = ["La historia", "Explorar y verificar", "Datos y método"]
+PESTANAS = ["La historia", "Explorar y verificar", "Ficha técnica"]
 EXPLORAR = PESTANAS[1]
 
 
@@ -1453,7 +1444,7 @@ def hoy(d: dict) -> None:
 
 
 # ============================================================================
-# Cierre: lo que no se ve (un punto por foto, por mes; componente propio)
+# Fotos por mes, en «Ficha técnica» (un punto por foto; componente propio)
 # ============================================================================
 
 # Una fila por mes; cada punto es una foto. Los puntos se agrupan por estado (útil, excluida
@@ -1575,13 +1566,14 @@ def conteo_mensual(fotos: pd.DataFrame) -> pd.DataFrame:
     return pd.crosstab(fotos["mes"], fotos["estado"]).reindex(columns=ESTADOS_FOTO, fill_value=0)
 
 
-def lo_que_no_se_ve(d: dict, c: dict) -> None:
+def fotos_por_mes(d: dict, c: dict) -> None:
     tabla = conteo_mensual(d["fotos"])
     util = tabla["útil"]
     poco = util.idxmin()
-    seccion("Cierre · Lo que no se ve",
-            f"En {MESES_LARGO[poco.month - 1]} de {poco.year} casi no hay fotos útiles de la obra",
-            f"Cada punto es una de las {miles(len(d['fotos']))} fotos de la cámara.", parte=4, id_="parte-no-se-ve")
+    seccion("Fotos por mes",
+            f"{mes_largo(poco)} es el mes con menos fotos útiles: {miles(util[poco])}, frente a "
+            f"{miles(util.drop(poco).min())} o más en los demás",
+            f"Cada punto es una de las {miles(len(d['fotos']))} fotos de la cámara, según su estado.")
     etiquetas = {CLAVE_FOTO[e]: mayuscula(e) for e in ESTADOS_FOTO}
     meses = []
     for periodo, fila in tabla.iterrows():
@@ -1637,14 +1629,13 @@ def pestana_historia(d: dict, c: dict) -> None:
     lo_esencial(d)
     recorrido(d, c)
     hoy(d)
-    lo_que_no_se_ve(d, c)
     st.html('<div class="seccion" aria-hidden="true"></div>')
     cierre = cierre_historia(d)
     if cierre:
         st.html(f'<p class="cierre">{html.escape(cierre)}</p>')
     st.html('<p class="alcance">El sitio no informa la ubicación exacta de la obra ni su motivo, porque no se desprenden '
-            'de las fotos. El detalle de cada día y el método están en las pestañas «Explorar y verificar» y «Datos y '
-            'método».</p>')
+            'de las fotos. El detalle de cada día y el método están en las pestañas «Explorar y verificar» y «Ficha '
+            'técnica».</p>')
 
 
 # ============================================================================
@@ -2080,7 +2071,7 @@ def pestana_explorar(d: dict, c: dict) -> None:
 
 
 # ============================================================================
-# Datos y método
+# Ficha técnica
 # ============================================================================
 
 def estilo_figura(fig: go.Figure, c: dict, alto: int) -> go.Figure:
@@ -2298,6 +2289,8 @@ def pestana_datos(d: dict, c: dict) -> None:
         "la obra (rayado; incluye los días con solo fotos nocturnas) y sin foto (bermellón). "
         + "; ".join(f"{mes_largo(p)}: {f[UTIL]} con evidencia, {f[NO_SE_VE]} sin vista, {f[SIN_FOTO]} sin foto"
                     for p, f in tabla.iterrows()) + ".")
+
+    fotos_por_mes(d, c)
 
     fig, totales = grafico_motivos(dias, c)
     seccion("Depuración", f"De {miles(len(fotos))} fotos, {miles(utilizables)} son utilizables",
