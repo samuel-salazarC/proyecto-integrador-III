@@ -85,6 +85,8 @@ Los cambios se identificaron por observación, no de forma automática:
 
 La descripción de cada cambio se limita a lo que muestran sus dos fotografías.
 
+Cada cambio tiene además una frase corta (columna `frase` de `hitos.csv`) que describe solo lo que se ve en la foto de después. La usan las tarjetas del recorrido; la descripción completa se mantiene en «Explorar y verificar».
+
 | N.º | Cambio | Fechas | Claridad |
 |---:|---|---|---|
 | 1 | Colocación de la losa del puente | 8–9 oct 2025 | Muy claro |
@@ -131,20 +133,21 @@ El índice coincide con un pico en 5 de 9 hitos; con ventanas del mismo largo, p
 
 ## 8. Estructura de la aplicación y cómo responde cada visualización
 
-La aplicación tiene una franja fija con el nombre del puente, la fuente y la fecha de la última foto, y tres pestañas. La primera es para la ciudadanía y evita términos técnicos; las otras dos son para verificar y usan los términos del procesamiento (vista de la cámara, corrimiento, criterio de exclusión).
+La aplicación tiene tres pestañas, con aspecto de botones, que se pueden abrir directamente por URL (`?pestana=`). La primera es para la ciudadanía y evita términos técnicos; las otras dos son para verificar y usan los términos del procesamiento (vista de la cámara, corrimiento, criterio de exclusión).
 
 | Pestaña y elemento | Parte de la pregunta | Principio aplicado |
 |---|---|---|
-| **La historia** · frase de estado y tres cifras | ¿Qué cambió? | Jerarquía: lo esencial primero, siempre visible al abrir |
-| · Partes 1 y 2: recorrido con foto fija (scrollytelling) con antes y después de cada hito y línea de tiempo compacta | ¿Qué cambió y cuándo? | Narrativa y anotación; el cambio se ve en el mismo lugar de la foto; la claridad comunica la incertidumbre |
+| **La historia** · título con el nombre de la obra, subtítulo con el periodo de las fotos y fuente | Contexto | Jerarquía: qué obra, qué periodo y de dónde salen las fotos, antes de cualquier afirmación |
+| · Partes 1 y 2: recorrido con foto fija (scrollytelling), un paso por hito con «Ver antes / Ver después», línea de tiempo con un botón por hito y «Saltar el recorrido» | ¿Qué cambió y cuándo? | Narrativa y anotación; el cambio se ve en el mismo lugar de la foto; el lector controla el avance y puede saltarlo |
 | · Parte 3: time-lapse con un cuadro por día y pausas «sin foto» | ¿Cómo está hoy? ¿Qué días faltan? | Animación con control del lector; la falta de evidencia se muestra en lugar de saltarse |
 | · Cierre: un punto por foto, por mes | ¿Qué días no hay evidencia? | Visualización de unidades; el estado se lee por color y por posición, con cifras en texto |
+| · Resumen de hitos y cierre de dos frases | Toda la pregunta | Incertidumbre explícita: la claridad de cada hito en el resumen; lo que las fotos permiten afirmar y lo que no, en el cierre |
 | **Explorar y verificar** · detalle de cualquier día, comparador libre, lista de hitos | Verificación | Detalles a pedido; cada cifra se puede rastrear hasta el día y la foto |
-| **Datos y método** · días por mes, motivos de exclusión, índice de cambio, método y descargas | Verificación y método | Transparencia: criterios, validación del algoritmo y datos descargables |
+| **Datos y método** · días por mes, días con evidencia por vista de la cámara, motivos de exclusión, índice de cambio, método y descargas | Verificación y método | Transparencia: criterios, validación del algoritmo y datos descargables |
 
-Para que el lector no dependa de su memoria, la historia tiene botones para saltar a cualquier parte y cierra con un resumen de todos los hitos. Para pasar de una alerta a la evidencia en un paso, cada hito, cada pico del índice y el día que muestra el time-lapse tienen «Ver en detalle», que abre ese día o ese par de fechas en «Explorar y verificar». El comparador tiene tres modos (barra, lado a lado y parpadeo) y, para dos días con evidencia consecutivos, superpone el mapa de cambio del índice (`app/static/cambio/`), de modo que cada pico se puede contrastar con las zonas que lo produjeron. Todas las fotos se pueden ampliar a pantalla completa.
+Para orientar al lector, la historia empieza con la pregunta «¿Qué se puede comprobar de esta obra con las fotos de una cámara?», el recorrido tiene una línea de tiempo con un botón por hito y un botón para saltarlo, y la historia cierra con un resumen de todos los hitos. Para pasar de una alerta a la evidencia en un paso, cada hito del resumen y de la lista, cada pico del índice y el día que muestra el time-lapse tienen «Ver en detalle», que abre ese día o ese par de fechas en «Explorar y verificar». El comparador tiene tres modos (barra, lado a lado y parpadeo) y, para dos días con evidencia consecutivos, superpone el mapa de cambio del índice (`app/static/cambio/`), de modo que cada pico se puede contrastar con las zonas que lo produjeron. Todas las fotos se pueden ampliar a pantalla completa.
 
-El recorrido usa un componente propio de Streamlit (`st.components.v2`): la foto queda fija con `position: sticky` y, con cada desplazamiento, se calcula qué bloque de texto pasó la línea de lectura. Funcionó de forma estable dentro de las pestañas en escritorio y en celular (390 píxeles de ancho), por lo que no fue necesario recurrir a pasos con botones Anterior/Siguiente.
+El recorrido usa un componente propio de Streamlit (`st.components.v2`): la foto queda fija con `position: sticky` y, con cada desplazamiento, se calcula qué bloque de texto pasó la línea de lectura. Funcionó de forma estable dentro de las pestañas en escritorio y en celular (390 píxeles de ancho), por lo que no fue necesario recurrir a pasos con botones Anterior/Siguiente. En la versión 2 cada hito ocupa un solo paso (antes eran dos, uno para el antes y otro para el después) y, en pantallas anchas, cada paso mide el 55 % del alto de la pantalla.
 
 Azul significa «hay evidencia» y bermellón «no hay evidencia» en toda la aplicación, una combinación distinguible con daltonismo. Para el estado de cada foto se suman ocre (excluida por calidad) y violeta (de noche); la paleta de cuatro colores se validó en modo claro y oscuro (separación para los tres tipos de daltonismo y contraste mínimo de 3:1 con el fondo). Ningún elemento depende solo del color: el calendario usa relleno, rayado y contorno; la figura de puntos, la posición de cada grupo; el índice, la intensidad de la barra y una línea de umbral. Todas las fotos tienen texto alternativo, cada gráfico tiene una descripción en texto y los controles (pasos del recorrido, time-lapse, calendarios y comparadores) pueden usarse con teclado. La redacción es impersonal.
 
@@ -159,6 +162,8 @@ Se evaluó y se dejó fuera el conteo de personas y maquinaria, la detección au
 Se prefirió mostrar menos información, pero toda comprobable por quien mira la fotografía. Por la misma razón no se muestran porcentajes de avance, plazos ni montos. El índice de cambio sí se incluye porque se puede verificar: cada pico se contrasta con las fotos del día en «Explorar y verificar» y con los hitos identificados a mano, y la aplicación muestra cuántos acierta y cuántos no.
 
 En la reestructuración de la aplicación se eliminó el resumen «Qué pasó cada mes» y el mapa de calor por hora de la versión anterior: lo primero queda cubierto por el recorrido y la lista de hitos, y lo segundo por el detalle de fotos por hora de cada día y por la figura de puntos.
+
+Tras la prueba de usabilidad (versión 2) se redujo el texto de la historia: las tarjetas del recorrido muestran solo el título y una frase; la claridad de cada hito y «Ver en detalle» quedan en el resumen y en «Explorar y verificar».
 
 ## 10. Limitaciones
 
@@ -187,6 +192,6 @@ python src/06_fotos_app.py
 python src/07_indice_cambio.py
 ```
 
-El 25 de noviembre de 2026 se ejecutó la cadena de `01` a `06` desde cero y los archivos resultantes fueron idénticos a los versionados; `07` se agregó el 26 de noviembre. La aplicación solo lee la carpeta `app/` (156 fotos reducidas a 960 px en `app/static/fotos/` y las tablas resumidas en `app/datos/`, 19,4 MB), por lo que puede ejecutarse y desplegarse sin las fotografías originales.
+El 25 de noviembre de 2026 se ejecutó la cadena de `01` a `06` desde cero y los archivos resultantes fueron idénticos a los versionados; `07` se agregó el 26 de noviembre. En la versión 2 se agregó la columna `frase` a `data/processed_data/hitos.csv`, y `06` la copia a `app/datos/hitos.csv`. La aplicación solo lee la carpeta `app/` (156 fotos reducidas a 960 px en `app/static/fotos/` y las tablas resumidas en `app/datos/`, 19,4 MB), por lo que puede ejecutarse y desplegarse sin las fotografías originales.
 
 Herramientas: Python, OpenCV, pandas, Plotly y Streamlit; control de versiones con Git y GitHub.

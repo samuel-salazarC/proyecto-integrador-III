@@ -134,6 +134,30 @@ pip install -r requirements.txt
 
 La [nota metodológica](docs/nota_metodologica.md) describe el público, la procedencia de los datos, la depuración, la identificación de los cambios, el índice de cambio visual, la estructura de la app, las decisiones de diseño y las limitaciones.
 
+## Versión 2: cambios tras la prueba de usabilidad
+
+La versión 2 incorpora los hallazgos de la prueba de usabilidad del 9 de diciembre de 2026, realizada con una persona («Participante 1»). La guía de la prueba y su registro estarán en `docs/prueba_usabilidad/`.
+
+| N.º | Hallazgo (severidad) | Cambio en la versión 2 |
+|---|---|---|
+| 1 | Los meses del gráfico del índice salen en inglés (baja) | Meses en español; números de la cobertura siempre horizontales y legibles sobre las rayas |
+| 2 | La cifra de 156 días con evidencia mezcla la vista 2, donde casi no se ve el puente (media) | Días con evidencia separados por vista de la cámara |
+| 3 | El recorrido por scroll es largo, se siente «pegado» y los puntos de la línea de tiempo no se pueden usar (media) | Un paso por cambio (de 19 a 10), pasos más bajos, línea de tiempo con un botón por cambio y «Saltar el recorrido» |
+| 4 | Mucho texto: el sitio se lee como un artículo (media) | Una frase corta por cambio, bajadas recortadas, pregunta al inicio y cierre de dos frases |
+| 5 | La fecha del estado actual no se encuentra con precisión (media) | Se probó destacarla en la portada y se descartó; la fecha queda en «Cómo está hoy» y en el cambio 6, al que se llega con un clic desde la línea de tiempo |
+| 6 | La fuente oficial no se percibe (media) | Fuente (CGR, proyecto dIAra) en la portada, antes del recorrido |
+| 7 | Falta la ubicación exacta y el motivo de la obra (baja) | No se agregan porque no salen de las fotos; el sitio lo explica al final de la historia |
+| 8 | La interfaz puede verse genérica (baja) | Paleta sin cambios; portada rediseñada y pestañas con aspecto de botón |
+
+Cambios por comentarios del profesor:
+
+- El título nombra la obra («Construcción del puente sobre el río María Aguilar») y no la cámara.
+- Los títulos de las tarjetas del recorrido son más grandes.
+
+Ajuste técnico:
+
+- Las flechas del teclado en las pestañas ya no pierden el foco.
+
 ## Equipo
 
 - José Ignacio Sánchez Víquez

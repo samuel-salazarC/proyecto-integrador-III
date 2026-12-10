@@ -1659,9 +1659,9 @@ def pestana_historia(d: dict, c: dict) -> None:
     cierre = cierre_historia(d)
     if cierre:
         st.html(f'<p class="cierre">{html.escape(cierre)}</p>')
-    st.html('<p class="alcance">Este sitio muestra únicamente lo que se observa en las fotos de la cámara; no informa '
-            'presupuesto, plazos ni porcentaje de avance de la obra. El detalle de cada día y el método están en las '
-            'pestañas «Explorar y verificar» y «Datos y método».</p>')
+    st.html('<p class="alcance">El sitio no informa la ubicación exacta de la obra ni su motivo, porque no se desprenden '
+            'de las fotos. El detalle de cada día y el método están en las pestañas «Explorar y verificar» y «Datos y '
+            'método».</p>')
 
 
 # ============================================================================
