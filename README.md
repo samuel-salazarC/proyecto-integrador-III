@@ -136,7 +136,7 @@ La [nota metodológica](docs/nota_metodologica.md) describe el público, la proc
 
 ## Versión 2: cambios tras la prueba de usabilidad
 
-La versión 2 incorpora los hallazgos de la prueba de usabilidad del 9 de diciembre de 2026, realizada con una persona («Participante 1»). La guía de la prueba y su registro estarán en `docs/prueba_usabilidad/`.
+La versión 2 incorpora los hallazgos de la prueba de usabilidad del 9 de diciembre de 2026, realizada con una persona («Participante 1»). La guía de la prueba y su registro están en [docs/prueba_usabilidad/guia_prueba_usabilidad.pdf](docs/prueba_usabilidad/guia_prueba_usabilidad.pdf).
 
 | N.º | Hallazgo (severidad) | Cambio en la versión 2 |
 |---|---|---|
