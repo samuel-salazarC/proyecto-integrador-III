@@ -1,12 +1,13 @@
 """Puente sobre el río María Aguilar: lo que muestran las fotos.
 
-App en tres pestañas bajo una franja fija (nombre del puente, fuente y última foto):
+App en tres pestañas:
 
-  La historia            para la ciudadanía, sin tecnicismos. Lo esencial arriba (estado y tres
-                         cifras) y un recorrido en tres partes más un cierre: cómo estaba la obra
-                         al inicio, qué cambió (un paso por hito, con foto fija que cambia al
-                         desplazarse), cómo está hoy (time-lapse) y lo que no se ve (un punto
-                         por foto, por mes).
+  La historia            para la ciudadanía, sin tecnicismos. Lo esencial arriba (nombre de la
+                         obra como título, periodo observado, fecha del estado destacada, tres
+                         cifras y la fuente) y un recorrido en tres partes más un cierre: cómo
+                         estaba la obra al inicio, qué cambió (un paso por hito, con foto fija
+                         que cambia al desplazarse), cómo está hoy (time-lapse) y lo que no se
+                         ve (un punto por foto, por mes).
   Explorar y verificar   para auditoría: detalle de cualquier día, comparador libre de dos
                          fechas y lista completa de hitos con su claridad.
   Datos y método         para auditoría: cobertura por mes, motivos de exclusión, índice de
@@ -35,6 +36,7 @@ APP = Path(__file__).resolve().parent
 DATOS = APP / "datos"
 REPO_URL = "https://github.com/samuel-salazarC/proyecto-integrador-III"
 NOTA_URL = f"{REPO_URL}/blob/main/docs/nota_metodologica.md"
+FUENTE = "Contraloría General de la República (CGR), cámara del proyecto dIAra"
 NOMBRE_OBRA = "Puente sobre el río María Aguilar"
 
 # Estado de cada día (dias.csv)
@@ -144,10 +146,6 @@ def cambios_de_vista(vistas: pd.DataFrame) -> pd.Series:
 def hito_en_uso(hitos: pd.DataFrame) -> pd.Series | None:
     en_uso = hitos[hitos["titulo"].str.contains(PALABRA_PUENTE_EN_USO, case=False, na=False)]
     return None if en_uso.empty else en_uso.iloc[0]
-
-
-def ultima_foto(dias: pd.DataFrame) -> pd.Timestamp:
-    return dias.loc[dias["fotos"].gt(0), "fecha"].max()
 
 
 def utiles(dias: pd.DataFrame) -> pd.DataFrame:
@@ -308,12 +306,6 @@ h2 {{ font-size: clamp(1.5rem, 1.15rem + 1.8vw, 2.3rem) !important; line-height:
 h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height: 1.2 !important; }}
 [data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] p {{ max-width: 68ch; }}
 
-/* Franja superior, fija sobre las pestañas */
-.franja {{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; padding: 0 0 0.6rem;
-           border-bottom: 1px solid {c['borde']}; font-size: 0.88rem; line-height: 1.4; color: {c['tenue']}; }}
-.franja b {{ color: {c['tinta']}; font-weight: 700; }}
-.franja .datos {{ display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }}
-.franja .datos span {{ white-space: nowrap; }}
 /* Pestañas: zona táctil de 44 px, texto legible y nombres completos (si no caben, la fila se
    desplaza en horizontal en vez de cortarlos) */
 [data-baseweb="tab-list"] {{ overflow-x: auto; scrollbar-width: none; }}
@@ -339,6 +331,9 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
            color: {c['tenue']}; margin: 0; }}
 .bajada {{ font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem); line-height: 1.45; color: {c['tenue']};
            max-width: 60ch; margin: 0; }}
+.subtitulo {{ margin: 0 0 1.4rem; font-family: "Source Serif 4", Georgia, serif; font-weight: 600;
+              font-size: clamp(1.1rem, 1.03rem + 0.4vw, 1.3rem); line-height: 1.3; color: {c['tenue']}; max-width: 52ch; }}
+.fuente {{ margin: 1.25rem 0 0; font-size: 0.85rem; line-height: 1.4; color: {c['tenue']}; max-width: 68ch; }}
 .estado {{ margin: 0.1rem 0 1.4rem; padding-left: 0.9rem; border-left: 4px solid {c['si']}; color: {c['tinta']}; }}
 .estado .rotulo {{ display: block; font-size: clamp(1rem, 0.96rem + 0.3vw, 1.15rem); line-height: 1.35; color: {c['tenue']}; }}
 .estado .fecha {{ display: block; margin-top: 0.15rem; font-family: "Source Serif 4", Georgia, serif; font-weight: 700;
@@ -804,17 +799,6 @@ desplazar_componente = st.components.v2.component("desplazar", js=DESPLAZAR_JS)
 
 
 # ============================================================================
-# Franja superior
-# ============================================================================
-
-def franja(dias: pd.DataFrame) -> None:
-    st.html(f"""<header class="franja">
-  <b>{NOMBRE_OBRA}</b>
-  <span class="datos"><span>Fotos: CGR, proyecto dIAra</span><span>Última foto: {fecha(ultima_foto(dias))}</span></span>
-</header>""")
-
-
-# ============================================================================
 # La historia: lo esencial
 # ============================================================================
 
@@ -885,59 +869,68 @@ def html_cifras(cifras: list[tuple[str, str, str, str]], clase: str = "") -> str
 
 def lo_esencial(d: dict) -> None:
     dias, hitos = d["dias"], d["hitos"]
-    st.title(titular_portada(dias), anchor=False)
+    st.title(f"Construcción del {minuscula(NOMBRE_OBRA)}", anchor=False)
+    st.html(f'<p class="subtitulo">{html.escape(titular_portada(dias))}</p>')
     estado = html_estado(hitos)
     if estado:
         st.html(estado)
     st.html(html_cifras(cifras_portada(dias, hitos)))
+    st.html(f'<p class="fuente">Fuente: {html.escape(FUENTE)}</p>')
 
 
 # ============================================================================
 # Partes 1 y 2: recorrido con foto fija (componente propio)
 # ============================================================================
 
-# Scrollytelling: la foto queda fija (position: sticky) y los bloques de texto avanzan al
-# desplazarse; con cada desplazamiento se calcula qué bloque pasó la línea de lectura y la
-# foto cambia a la de ese bloque. Cada hito tiene dos bloques: antes y después, sobre la
-# misma foto fija (la de después alineada a la de antes), para que el cambio se vea en el
-# mismo lugar. Arriba de la foto, una línea de tiempo compacta marca el hito actual. En
-# pantallas anchas el texto va a la izquierda y la foto a la derecha; en angostas la foto
-# arriba y el texto pasa por debajo. Teclado: cada bloque es enfocable (Tab) y al enfocarlo
-# se desplaza a la altura de lectura; el botón «Ver antes/después» alterna la foto.
+# Scrollytelling: la foto queda fija (position: sticky) y las tarjetas avanzan al desplazarse;
+# con cada desplazamiento se calcula qué tarjeta pasó la línea de lectura y la foto cambia a la
+# de esa tarjeta. Un paso por hito: la tarjeta describe el cambio y la foto empieza en
+# «después» (alineada a la de antes); el botón «Ver antes / Ver después» alterna las dos en el
+# mismo lugar. La cabecera fija lleva el botón «Saltar el recorrido», que lleva a la Parte 3, y
+# una línea de tiempo: una marca por hito en su fecha real y, encima, un botón numerado de
+# 44 px por hito que salta a ese cambio. Como varios hitos caen a pocos días, los botones se
+# separan lo mínimo para no taparse y una guía los une a su marca; si no caben, la línea de
+# tiempo se desplaza en horizontal. En pantallas anchas el texto va a la izquierda y la foto a
+# la derecha; en angostas la foto arriba y el texto pasa por debajo. Teclado: cada tarjeta es
+# enfocable (Tab) y al enfocarla se desplaza a la altura de lectura.
 HISTORIA_CSS = """
 .histw { font-family: var(--st-font, sans-serif); color: var(--st-text-color); }
-.saltos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 1.1rem; }
-.saltos .rot { font-size: 0.85rem; opacity: 0.75; margin-right: 0.2rem; }
-.saltos button { min-height: 44px; min-width: 44px; padding: 0 0.8rem; border-radius: 0.6rem; border: 1px solid var(--borde);
-  background: transparent; color: inherit; font: 600 0.92rem/1 var(--st-font, sans-serif); cursor: pointer; }
-.saltos button.num { padding: 0; font-variant-numeric: tabular-nums; }
-.saltos button:hover { border-color: var(--st-text-color); }
-.saltos button:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
 .hist { position: relative; font-family: var(--st-font, sans-serif); color: var(--st-text-color);
   --top: 3.6rem; display: grid; grid-template-columns: minmax(0, 1fr); }
-.hist .marco { cursor: zoom-in; }
+.hist button { font-family: var(--st-font, sans-serif); color: inherit; cursor: pointer; }
 .hist .tarjeta .detalle { margin-top: 0.6rem; min-height: 44px; padding: 0 0.9rem; border-radius: 0.6rem; border: 1px solid var(--borde);
-  background: transparent; color: inherit; font: 600 0.92rem/1 var(--st-font, sans-serif); cursor: pointer; }
+  background: transparent; font: 600 0.92rem/1 var(--st-font, sans-serif); }
 .hist .tarjeta .detalle:hover { border-color: var(--st-text-color); }
 .hist .tarjeta .detalle:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
 .hist .graf { position: sticky; top: var(--top); z-index: 2; background: var(--st-background-color);
   padding: 0.35rem 0 0.6rem; align-self: start; }
 .hist .cab { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; }
 .hist .parte { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; margin: 0; }
-.hist .alternar { min-height: 44px; padding: 0 0.9rem; border-radius: 0.6rem; border: 1px solid var(--borde);
-  background: transparent; color: inherit; font: 600 0.9rem/1 var(--st-font, sans-serif); cursor: pointer; }
-.hist .alternar:hover { border-color: var(--st-text-color); }
-.hist .alternar:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
+.hist .acciones { display: flex; gap: 0.5rem; margin-left: auto; }
+.hist .alternar, .hist .saltar { min-height: 44px; padding: 0 0.9rem; border-radius: 0.6rem; border: 1px solid var(--borde);
+  background: transparent; font: 600 0.9rem/1 var(--st-font, sans-serif); white-space: nowrap; }
+.hist .alternar:hover, .hist .saltar:hover { border-color: var(--st-text-color); }
+.hist .alternar:focus-visible, .hist .saltar:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
 .hist .alternar[hidden] { display: none; }
-.hist .eje { position: relative; height: 34px; margin: 0.1rem 6px 0.35rem; }
-.hist .eje .linea { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--borde); }
-.hist .eje .mes { position: absolute; top: 20px; transform: translateX(-50%); font-size: 0.68rem; opacity: 0.7; white-space: nowrap; }
-.hist .eje .punto { position: absolute; top: 12px; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%;
-  background: var(--st-background-color); border: 1.5px solid var(--st-text-color); box-sizing: border-box; }
-.hist .eje .punto.hecho { background: var(--st-text-color); }
-.hist .eje .punto.actual { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; background: var(--si); border-color: var(--si); }
+/* Línea de tiempo: botones (arriba), guías, línea con una marca por hito y meses (abajo). El
+   relleno deja ver el contorno de foco aunque la fila se desplace en horizontal. */
+.hist .ejew { overflow-x: auto; overflow-y: hidden; margin: 0.15rem 0 0.35rem; scrollbar-width: thin; }
+.hist .eje { position: relative; height: 84px; min-width: 100%; }
+.hist .eje .linea { position: absolute; left: 0; right: 0; top: 62px; height: 2px; background: var(--borde); }
+.hist .eje .marca { position: absolute; top: 58px; width: 2px; height: 10px; margin-left: -1px; background: var(--st-text-color); opacity: 0.7; }
+.hist .eje .mes { position: absolute; top: 69px; transform: translateX(-50%); font-size: 0.68rem; opacity: 0.7; white-space: nowrap; }
+.hist .eje .guias { position: absolute; left: 0; top: 50px; height: 8px; overflow: visible; }
+.hist .eje .guias line { stroke: var(--st-text-color); stroke-opacity: 0.45; stroke-width: 1.2; }
+.hist .eje .num { position: absolute; top: 6px; width: 44px; height: 44px; margin-left: -22px; padding: 0; border-radius: 50%;
+  border: 1.5px solid var(--borde); background: var(--st-background-color);
+  font: 600 0.95rem/1 var(--st-font, sans-serif); font-variant-numeric: tabular-nums; }
+.hist .eje .num.hecho { border-color: var(--st-text-color); }
+.hist .eje .num[aria-current] { background: var(--si); border-color: var(--si); color: var(--si_texto); }
+.hist .eje .num:hover { border-color: var(--st-text-color); }
+.hist .eje .num:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
 .hist .marco { position: relative; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 10px; border: 1px solid var(--borde);
-  box-sizing: border-box; width: min(100%, calc((100vh - var(--top) - 8.5rem) * 1.25)); margin: 0 auto; background: var(--fondo2); }
+  box-sizing: border-box; width: min(100%, calc((100vh - var(--top) - 11.75rem) * 1.25)); margin: 0 auto; background: var(--fondo2);
+  cursor: zoom-in; }
 .hist .cuadro { position: absolute; inset: 0; opacity: 0; transition: opacity 0.45s ease; }
 .hist .cuadro.visible { opacity: 1; }
 .hist .cuadro .lienzo { position: absolute; inset: 0; transform-origin: 0 0; }
@@ -956,12 +949,15 @@ HISTORIA_CSS = """
 .hist .tarjeta p { margin: 0.3rem 0 0; }
 .hist .tarjeta .meta { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; margin: 0; }
 .hist .tarjeta .clar { font-size: 0.88rem; opacity: 0.8; }
+@media (max-width: 520px) {
+  .hist .parte { display: none; }
+}
 @media (min-width: 820px) {
   .hist { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr); column-gap: 2rem; }
   .hist .graf { grid-column: 2; grid-row: 1; }
-  .hist .pasos { grid-column: 1; grid-row: 1; padding-bottom: 40vh; }
-  .hist .paso { min-height: 80vh; }
-  .hist .paso:first-child { min-height: 70vh; }
+  .hist .pasos { grid-column: 1; grid-row: 1; padding-bottom: 25vh; }
+  .hist .paso { min-height: 55vh; }
+  .hist .paso:first-child { min-height: 50vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hist .cuadro, .hist .tarjeta { transition: none; }
@@ -976,54 +972,65 @@ export default function (component) {
   raiz.className = 'histw';
   Object.entries(data.colores).forEach(([k, v]) => raiz.style.setProperty('--' + k, v));
   parentElement.appendChild(raiz);
-  const pasos = data.pasos;
+  const pasos = data.pasos, hitos = data.eje.hitos;
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SEPARACION = 46, BORDE = 28;  // entre centros de botones (44 px + aire) y del centro al borde de la línea
 
   const transform = (t) => t ? 'translate(' + t.tx + '%,' + t.ty + '%) rotate(' + t.rot + 'deg) scale(' + t.escala + ')' : 'none';
   const ventana = (v) => v ? 'scale(' + v.zoom + ') translate(' + (-v.vx) + '%,' + (-v.vy) + '%)' : 'none';
 
-  // Botones para saltar a cualquier parte: a un paso del recorrido o a una sección de la página
-  let h = '<nav class="saltos" aria-label="Ir a una parte de la historia"><span class="rot" aria-hidden="true">Ir a</span>' +
-    data.saltos.map((s, k) => '<button type="button" data-salto="' + k + '"' + (s.aria ? ' aria-label="' + s.aria + '"' : '') +
-      (s.n ? ' class="num"' : '') + '>' + s.t + '</button>').join('') + '</nav><div class="hist">';
-  h += '<div class="graf"><div class="cab"><p class="parte" aria-hidden="true"></p>' +
-    '<button type="button" class="alternar" hidden></button></div>' +
-    '<div class="eje" aria-hidden="true"><div class="linea"></div>' +
-    data.eje.meses.map((m) => '<span class="mes" style="left:' + m.x + '%">' + m.texto + '</span>').join('') +
-    data.eje.hitos.map((p) => '<span class="punto" data-n="' + p.n + '" style="left:' + p.x + '%"></span>').join('') +
-    '</div><div class="marco">' +
-    pasos.map((p, i) => '<div class="cuadro" data-i="' + i + '"><div class="lienzo" style="transform:' + ventana(p.ventana) +
-      '"><img alt="' + p.alt + '" data-src="' + p.foto + '" style="transform:' + transform(p.ajuste) + '"></div></div>').join('') +
+  // Cuadros: todas las fotos en orden; cada paso guarda los índices de las suyas (antes y después, o una sola)
+  const fotos = [];
+  pasos.forEach((p) => { p.cuadros = p.fotos.map((f) => fotos.push({ ...f, ventana: p.ventana }) - 1); });
+
+  let h = '<div class="hist"><div class="graf"><div class="cab"><p class="parte" aria-hidden="true"></p><div class="acciones">' +
+    '<button type="button" class="alternar" hidden></button>' +
+    '<button type="button" class="saltar" aria-label="' + data.saltar.aria + '">Saltar el recorrido <span aria-hidden="true">↓</span></button>' +
+    '</div></div><div class="ejew"><div class="eje"><div class="linea" aria-hidden="true"></div>' +
+    data.eje.meses.map((m) => '<span class="mes" aria-hidden="true" style="left:' + m.x + '%">' + m.texto + '</span>').join('') +
+    hitos.map((p) => '<span class="marca" aria-hidden="true" style="left:' + p.x + '%"></span>').join('') +
+    '<svg class="guias" aria-hidden="true" focusable="false"></svg><nav aria-label="Ir a un cambio">' +
+    hitos.map((p) => '<button type="button" class="num" data-paso="' + p.paso + '" aria-label="' + p.aria + '" title="' + p.aria + '">' +
+      p.n + '</button>').join('') + '</nav></div></div><div class="marco">' +
+    fotos.map((f, i) => '<div class="cuadro" data-i="' + i + '"><div class="lienzo" style="transform:' + ventana(f.ventana) +
+      '"><img alt="' + f.alt + '" data-src="' + f.foto + '" style="transform:' + transform(f.ajuste) + '"></div></div>').join('') +
     '<span class="rotulo" aria-hidden="true"></span>' +
     '<button type="button" class="ampliar" aria-label="Ampliar la foto a pantalla completa">&#10530; Ampliar</button></div></div>';
   h += '<div class="pasos">' + pasos.map((p, i) => '<section class="paso" data-i="' + i + '"><div class="tarjeta" tabindex="0">' +
     p.html + '</div></section>').join('') + '</div></div>';
   raiz.innerHTML = h;
 
+  const graf = raiz.querySelector('.graf');
   const cuadros = [...raiz.querySelectorAll('.cuadro')];
   const secciones = [...raiz.querySelectorAll('.paso')];
+  const tarjetas = secciones.map((s) => s.querySelector('.tarjeta'));
   const rotulo = raiz.querySelector('.rotulo');
   const parte = raiz.querySelector('.parte');
   const alternar = raiz.querySelector('.alternar');
-  const puntos = [...raiz.querySelectorAll('.punto')];
-  const tarjetas = secciones.map((s) => s.querySelector('.tarjeta'));
-  let actual = -1, mostrado = -1;
+  const ejew = raiz.querySelector('.ejew'), eje = raiz.querySelector('.eje'), guias = raiz.querySelector('.guias');
+  const nums = [...raiz.querySelectorAll('.num')];
+  let actual = -1, mostrado = -1, centros = [];
 
-  function cargar(i) {
-    const img = cuadros[i] && cuadros[i].querySelector('img');
+  function cargar(k) {
+    const img = cuadros[k] && cuadros[k].querySelector('img');
     if (img && !img.getAttribute('src')) img.setAttribute('src', img.dataset.src);
   }
-  function mostrar(i) {  // cuadro i en la foto fija (puede ser el par del paso actual)
-    mostrado = i;
-    for (let k = i - 1; k <= i + 3; k++) cargar(k);
-    cuadros.forEach((c, k) => { c.classList.toggle('visible', k === i); c.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
-    rotulo.textContent = pasos[i].rotulo;
+  function mostrar(k) {  // foto k en el marco fijo (una de las del paso actual)
+    mostrado = k;
+    for (let j = k - 2; j <= k + 3; j++) cargar(j);
+    cuadros.forEach((c, j) => { c.classList.toggle('visible', j === k); c.setAttribute('aria-hidden', j === k ? 'false' : 'true'); });
+    rotulo.textContent = fotos[k].rotulo;
     const p = pasos[actual];
-    if (p && p.par !== null && p.par !== undefined) {
+    if (p && p.cuadros.length > 1) {
+      const enAntes = k === p.cuadros[0];
       alternar.hidden = false;
-      alternar.textContent = i === actual ? (p.tipo === 'antes' ? 'Ver después' : 'Ver antes') : 'Volver';
-      alternar.setAttribute('aria-label', 'Alternar la foto entre antes y después del cambio ' + p.hito);
+      alternar.textContent = enAntes ? 'Ver después' : 'Ver antes';
+      alternar.setAttribute('aria-label', 'Ver la foto de ' + (enAntes ? 'después' : 'antes') + ' del cambio ' + p.hito);
     } else alternar.hidden = true;
+  }
+  function centrarNumero(n) {  // si la línea de tiempo se desplaza en horizontal, deja a la vista el botón actual
+    if (ejew.scrollWidth <= ejew.clientWidth || centros[n] === undefined) return;
+    ejew.scrollLeft = centros[n] - ejew.clientWidth / 2;
   }
   function activar(i) {
     if (i === actual) return;
@@ -1031,35 +1038,69 @@ export default function (component) {
     const p = pasos[i];
     secciones.forEach((s, k) => s.classList.toggle('activo', k === i));
     parte.textContent = p.parte;
-    puntos.forEach((el) => {
-      const n = Number(el.dataset.n);
-      el.classList.toggle('actual', p.hito === n);
-      el.classList.toggle('hecho', p.hito !== null && n < p.hito);
+    nums.forEach((b, k) => {
+      const n = hitos[k].n;
+      if (p.hito === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      b.classList.toggle('hecho', p.hito !== null && n < p.hito);
     });
-    mostrar(i);
+    mostrar(p.cuadros[p.cuadros.length - 1]);
+    if (p.hito !== null) centrarNumero(hitos.findIndex((x) => x.n === p.hito));
   }
-  // Foto a pantalla completa: el par antes/después del paso actual (o la foto sola)
-  function ampliar() {
+
+  // Reparte los botones: cada uno lo más cerca posible de su fecha, sin taparse. Los que chocan
+  // forman un bloque con separación fija, centrado en el promedio de sus fechas.
+  function repartir(quiere, lo, hi) {
+    const bloques = [];
+    const inicio = (b) => Math.min(Math.max(b.suma / b.n, lo), hi - (b.n - 1) * SEPARACION);
+    quiere.forEach((x) => {
+      bloques.push({ n: 1, suma: x });
+      while (bloques.length > 1) {
+        const b = bloques[bloques.length - 1], a = bloques[bloques.length - 2];
+        if (inicio(a) + a.n * SEPARACION <= inicio(b)) break;
+        a.suma += b.suma - b.n * a.n * SEPARACION;
+        a.n += b.n;
+        bloques.pop();
+      }
+    });
+    const pos = [];
+    bloques.forEach((b) => { const s = inicio(b); for (let j = 0; j < b.n; j++) pos.push(s + j * SEPARACION); });
+    return pos;
+  }
+  function colocar() {
+    const disponible = ejew.clientWidth;
+    if (!disponible) return;
+    eje.style.width = Math.max(disponible, (hitos.length - 1) * SEPARACION + 2 * BORDE) + 'px';
+    const ancho = eje.clientWidth;
+    const marcas = hitos.map((p) => p.x / 100 * ancho);
+    centros = repartir(marcas, BORDE, ancho - BORDE);
+    nums.forEach((b, k) => { b.style.left = centros[k] + 'px'; });
+    guias.setAttribute('width', ancho);
+    guias.setAttribute('height', 8);
+    guias.innerHTML = centros.map((x, k) => '<line x1="' + x + '" y1="0" x2="' + marcas[k] + '" y2="8"></line>').join('');
     const p = pasos[actual];
-    const ids = p.par !== null && p.par !== undefined ? [Math.min(actual, p.par), Math.max(actual, p.par)] : [actual];
-    abrirVisor(raiz, ids.map((k) => ({ u: pasos[k].foto, alt: pasos[k].alt, t: pasos[k].rotulo })), Math.max(0, ids.indexOf(mostrado)));
+    if (p && p.hito !== null) centrarNumero(hitos.findIndex((x) => x.n === p.hito));
+  }
+  const observador = new ResizeObserver(colocar);
+  observador.observe(ejew);
+
+  // Foto a pantalla completa: las del paso actual (antes y después, o la sola), empezando por la que se ve
+  function ampliar() {
+    const ids = pasos[actual].cuadros;
+    abrirVisor(raiz, ids.map((k) => ({ u: fotos[k].foto, alt: fotos[k].alt, t: fotos[k].rotulo })), Math.max(0, ids.indexOf(mostrado)));
   }
   raiz.querySelector('.marco').addEventListener('click', (e) => { if (!e.target.closest('.ampliar')) ampliar(); });
   raiz.querySelector('.graf .ampliar').addEventListener('click', ampliar);
   raiz.querySelectorAll('[data-detalle-a]').forEach((b) => b.addEventListener('click', () => {
     setTriggerValue('detalle', { a: b.dataset.detalleA, b: b.dataset.detalleB, texto: b.dataset.texto });
   }));
-  raiz.querySelectorAll('[data-salto]').forEach((b) => b.addEventListener('click', () => {
-    const s = data.saltos[Number(b.dataset.salto)];
-    if (s.paso !== undefined && s.paso !== null) { tarjetas[s.paso].focus(); return; }
-    const el = document.getElementById(s.ancla);
-    if (el) { el.scrollIntoView({ block: 'start', behavior: quieto ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); }
-  }));
-
   alternar.addEventListener('click', () => {
-    const p = pasos[actual];
-    if (p.par === null || p.par === undefined) return;
-    mostrar(mostrado === actual ? p.par : actual);
+    const c = pasos[actual].cuadros;
+    if (c.length > 1) mostrar(mostrado === c[0] ? c[1] : c[0]);
+  });
+  nums.forEach((b) => b.addEventListener('click', () => tarjetas[Number(b.dataset.paso)].focus()));
+  raiz.querySelector('.saltar').addEventListener('click', () => {
+    const el = document.getElementById(data.saltar.ancla);
+    if (el) { el.scrollIntoView({ block: 'start', behavior: quieto ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); }
   });
 
   // Paso activo: el último cuya tarjeta ya pasó la línea de lectura. Se calcula con la posición y no con IntersectionObserver para que un salto
@@ -1070,7 +1111,7 @@ export default function (component) {
     if (!raiz.isConnected) return;
     // Línea de lectura: con la foto al lado del texto, al 60 % de la ventana; con la foto
     // arriba (pantallas angostas), al 40 % del espacio que queda bajo la foto.
-    const alto = window.innerHeight, g = raiz.querySelector('.graf').getBoundingClientRect();
+    const alto = window.innerHeight, g = graf.getBoundingClientRect();
     const alLado = g.left >= tarjetas[0].getBoundingClientRect().right;
     const linea = alLado ? alto * 0.6 : g.bottom + (alto - g.bottom) * 0.4;
     let i = 0;
@@ -1080,20 +1121,22 @@ export default function (component) {
   const alDesplazar = () => { if (!pendiente) { pendiente = true; requestAnimationFrame(revisar); } };
   document.addEventListener('scroll', alDesplazar, { capture: true, passive: true });
   window.addEventListener('resize', alDesplazar);
-  // Al enfocar una tarjeta (Tab o botones de salto) se lleva a la altura de lectura: al centro
+  // Al enfocar una tarjeta (Tab o botones numerados) se lleva a la altura de lectura: al centro
   // con la foto al lado; justo debajo de la foto fija en pantallas angostas.
-  secciones.forEach((s) => s.querySelector('.tarjeta').addEventListener('focus', () => {
-    activar(Number(s.dataset.i));
-    const t = s.querySelector('.tarjeta'), g = raiz.querySelector('.graf').getBoundingClientRect();
+  tarjetas.forEach((t, i) => t.addEventListener('focus', () => {
+    activar(i);
+    const g = graf.getBoundingClientRect();
     const alLado = g.left >= t.getBoundingClientRect().right;
-    t.style.scrollMarginTop = alLado ? '' : Math.round(g.height + parseFloat(getComputedStyle(raiz.querySelector('.graf')).top) + 12) + 'px';
+    t.style.scrollMarginTop = alLado ? '' : Math.round(g.height + parseFloat(getComputedStyle(graf).top) + 12) + 'px';
     t.scrollIntoView({ block: alLado ? 'center' : 'start', behavior: quieto ? 'auto' : 'smooth' });
   }));
   activar(0);
+  colocar();
   revisar();
   return () => {
     document.removeEventListener('scroll', alDesplazar, { capture: true });
     window.removeEventListener('resize', alDesplazar);
+    observador.disconnect();
     raiz.remove();
   };
 }
@@ -1138,51 +1181,44 @@ def datos_recorrido(d: dict, c: dict) -> dict:
     meses = round((util["fecha"].max() - primera["fecha"]).days / 30.44)
     sin_ajuste = {"tx": 0, "ty": 0, "rot": 0, "escala": 1}
     pasos = [{
-        "tipo": "inicio", "hito": None, "par": None, "parte": f"Parte 1 de {TOTAL_PARTES} · Al inicio",
-        "foto": url_foto(primera["foto"]), "alt": html.escape(alt_foto(primera["fecha_hora_foto"])),
-        "rotulo": f"{fecha(primera['fecha'], dia_semana=True)}, {hora(primera['fecha_hora_foto'])}",
-        "ajuste": sin_ajuste, "ventana": None,
+        "hito": None, "parte": f"Parte 1 de {TOTAL_PARTES} · Al inicio", "ventana": None,
+        "fotos": [{"foto": url_foto(primera["foto"]), "alt": html.escape(alt_foto(primera["fecha_hora_foto"])),
+                   "rotulo": f"{fecha(primera['fecha'], dia_semana=True)}, {hora(primera['fecha_hora_foto'])}",
+                   "ajuste": sin_ajuste}],
         "html": tarjeta(f"Parte 1 · {fecha(primera['fecha'])}", "Así se veía la obra al inicio",
                         [f"Es la primera foto útil de la cámara, del {fecha_larga(primera['fecha'])}. Desde aquí la "
                          f"cámara siguió la obra durante unos {palabra(meses) if meses < len(NUMEROS) else meses} meses.",
                          "Siga bajando para ver qué cambió."])}]
     total = len(hitos)
+    eje_hitos = []
     for h in hitos.itertuples():
         a_fecha, b_fecha = h.fecha_hora_antes.normalize(), h.fecha_hora_despues.normalize()
         ajuste = ajuste_par(alineacion, a_fecha, b_fecha) if pd.notna(h.vista) else None
         ventana = {k: ajuste[k] for k in ("zoom", "vx", "vy")} if ajuste else None
         aj_despues = {k: ajuste[k] for k in ("tx", "ty", "rot", "escala")} if ajuste else sin_ajuste
-        parte = f"Parte 2 de {TOTAL_PARTES} · Cambio {h.numero} de {total}"
-        i = len(pasos)
+        eje_hitos.append({"n": int(h.numero), "x": x_en_periodo(dias, h.fecha_fin), "paso": len(pasos),
+                          "aria": html.escape(f"Ir al cambio {h.numero}: {h.titulo}")})
         pasos.append({
-            "tipo": "antes", "hito": int(h.numero), "par": i + 1, "parte": parte,
-            "foto": url_foto(h.foto_antes), "alt": html.escape(alt_foto(h.fecha_hora_antes, f"Antes del cambio: {h.titulo}.")),
-            "rotulo": f"Antes · {fecha(h.fecha_hora_antes, dia_semana=True)}, {hora(h.fecha_hora_antes)}",
-            "ajuste": sin_ajuste, "ventana": ventana,
-            "html": tarjeta(f"Cambio {h.numero} de {total} · antes", h.titulo,
-                            [f"Foto del {fecha_larga(h.fecha_hora_antes, dia_semana=True)}, a las {hora(h.fecha_hora_antes)}."])})
-        pasos.append({
-            "tipo": "despues", "hito": int(h.numero), "par": i, "parte": parte,
-            "foto": url_foto(h.foto_despues),
-            "alt": html.escape(alt_foto(h.fecha_hora_despues, f"Después del cambio: {h.titulo}.")),
-            "rotulo": f"Después · {fecha(h.fecha_hora_despues, dia_semana=True)}, {hora(h.fecha_hora_despues)}",
-            "ajuste": aj_despues, "ventana": ventana,
-            "html": tarjeta(f"Cambio {h.numero} de {total} · después · {rango(h.fecha_inicio, h.fecha_fin)}", h.titulo,
+            "hito": int(h.numero), "parte": f"Parte 2 de {TOTAL_PARTES} · Cambio {h.numero} de {total}", "ventana": ventana,
+            "fotos": [
+                {"foto": url_foto(h.foto_antes), "alt": html.escape(alt_foto(h.fecha_hora_antes, f"Antes del cambio: {h.titulo}.")),
+                 "rotulo": f"Antes · {fecha(h.fecha_hora_antes, dia_semana=True)}, {hora(h.fecha_hora_antes)}",
+                 "ajuste": sin_ajuste},
+                {"foto": url_foto(h.foto_despues),
+                 "alt": html.escape(alt_foto(h.fecha_hora_despues, f"Después del cambio: {h.titulo}.")),
+                 "rotulo": f"Después · {fecha(h.fecha_hora_despues, dia_semana=True)}, {hora(h.fecha_hora_despues)}",
+                 "ajuste": aj_despues}],
+            "html": tarjeta(f"Cambio {h.numero} de {total} · {rango(h.fecha_inicio, h.fecha_fin)}", h.titulo,
                             [h.descripcion], claridad(pd.Series(h._asdict())), detalle_hito(h))})
     inicio, fin = dias["fecha"].min(), dias["fecha"].max()
     meses_eje = pd.date_range(inicio.to_period("M").to_timestamp(), fin, freq="MS")
-    saltos = [{"t": "Inicio", "paso": 0, "aria": "Ir al inicio del recorrido"}]
-    saltos += [{"t": str(p["hito"]), "n": True, "paso": k, "aria": f"Ir al cambio {p['hito']}: {hitos.iloc[p['hito'] - 1]['titulo']}"}
-               for k, p in enumerate(pasos) if p["tipo"] == "antes"]
-    saltos += [{"t": "Hoy", "ancla": "parte-hoy", "aria": "Ir a la parte 3: cómo está hoy"},
-               {"t": "Lo que no se ve", "ancla": "parte-no-se-ve", "aria": "Ir al cierre: lo que no se ve"}]
     return {
         "pasos": pasos,
-        "saltos": saltos,
+        "saltar": {"ancla": "parte-hoy", "aria": "Saltar el recorrido e ir a la parte 3: cómo está hoy"},
         "eje": {"meses": [{"x": x_en_periodo(dias, max(m + pd.Timedelta(days=14), inicio)), "texto": MESES[m.month - 1]}
                           for m in meses_eje],
-                "hitos": [{"n": int(h.numero), "x": x_en_periodo(dias, h.fecha_fin)} for h in hitos.itertuples()]},
-        "colores": {"si": c["si"], "borde": c["borde"], "fondo2": c["fondo2"]},
+                "hitos": eje_hitos},
+        "colores": {"si": c["si"], "si_texto": c["si_texto"], "borde": c["borde"], "fondo2": c["fondo2"]},
     }
 
 
@@ -1192,7 +1228,8 @@ def recorrido(d: dict, c: dict) -> None:
     seccion("Partes 1 y 2 · Al inicio y qué cambió",
             f"{palabra(n, True) if n < len(NUMEROS) else n} {'cambio visible' if n == 1 else 'cambios visibles'} en la obra"
             if n else "Cómo estaba la obra al inicio",
-            "Baje para avanzar: la foto se queda fija y cambia con el texto." if n else None, parte=2 if n else 1)
+            "Baje para avanzar o elija un número en la línea de tiempo; la foto se queda fija y cambia con el texto."
+            if n else None, parte=2 if n else 1)
     resultado = historia_componente(data=datos_recorrido(d, c), key="recorrido", on_detalle_change=lambda: None)
     atender_detalle(getattr(resultado, "detalle", None))
 
@@ -2401,7 +2438,6 @@ def main() -> None:
     c = COLORES[tema()]
     d = {**d, "c": c}
     estilos(c)
-    franja(d["dias"])
     # Pestañas con estado (key + on_change) y sincronizadas con la URL (?pestana=...): así
     # «Ver en detalle» puede cambiar de pestaña y un enlace abre directamente una de ellas. Solo
     # se dibuja la pestaña abierta.
