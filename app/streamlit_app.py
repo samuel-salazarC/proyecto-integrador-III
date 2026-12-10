@@ -339,10 +339,10 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
            color: {c['tenue']}; margin: 0; }}
 .bajada {{ font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem); line-height: 1.45; color: {c['tenue']};
            max-width: 60ch; margin: 0; }}
-.estado {{ font-size: clamp(1.1rem, 1.02rem + 0.5vw, 1.35rem); line-height: 1.4; color: {c['tinta']};
-           max-width: 52ch; margin: 0; }}
-.estado::before {{ content: ""; display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%;
-                   background: {c['si']}; margin-right: 0.5em; vertical-align: 0.08em; }}
+.estado {{ margin: 0.1rem 0 1.4rem; padding-left: 0.9rem; border-left: 4px solid {c['si']}; color: {c['tinta']}; }}
+.estado .rotulo {{ display: block; font-size: clamp(1rem, 0.96rem + 0.3vw, 1.15rem); line-height: 1.35; color: {c['tenue']}; }}
+.estado .fecha {{ display: block; margin-top: 0.15rem; font-family: "Source Serif 4", Georgia, serif; font-weight: 700;
+                  font-size: clamp(1.7rem, 1.3rem + 1.8vw, 2.6rem); line-height: 1.1; letter-spacing: -0.01em; }}
 .seccion {{ margin: 3rem 0 0.75rem; border-top: 1px solid {c['borde']}; }}
 .partes {{ display: flex; gap: 4px; margin: 0 0 0.4rem; }}
 .partes span {{ width: 1.6rem; height: 4px; border-radius: 2px; background: {c['borde']}; }}
@@ -826,14 +826,33 @@ def titular_portada(dias: pd.DataFrame) -> str:
     return f"{palabra(meses, True)} meses de obra vistos por una cámara"
 
 
-def frase_estado(hitos: pd.DataFrame) -> str | None:
+def estado_obra(hitos: pd.DataFrame) -> tuple[str, str, pd.Timestamp] | None:
+    """(rótulo, frase, fecha) del estado más reciente que muestran las fotos: desde cuándo circulan
+    vehículos o, si eso no se ve, el último cambio visible."""
     uso = hito_en_uso(hitos)
     if uso is not None:
-        return f"En las fotos circulan vehículos sobre el puente desde el {fecha_larga(uso['fecha_fin'])}."
+        return ("En las fotos circulan vehículos sobre el puente desde el",
+                "En las fotos circulan vehículos sobre el puente desde el", uso["fecha_fin"])
     if len(hitos):
         ultimo = hitos.sort_values("fecha_fin").iloc[-1]
-        return f"Último cambio visible en las fotos: {minuscula(ultimo['titulo'])}, el {fecha_larga(ultimo['fecha_fin'])}."
+        return (f"Último cambio visible en las fotos: {minuscula(ultimo['titulo'])}",
+                f"Último cambio visible en las fotos: {minuscula(ultimo['titulo'])}, el", ultimo["fecha_fin"])
     return None
+
+
+def frase_estado(hitos: pd.DataFrame) -> str | None:
+    estado = estado_obra(hitos)
+    return None if estado is None else f"{estado[1]} {fecha_larga(estado[2])}."
+
+
+def html_estado(hitos: pd.DataFrame) -> str:
+    """Fecha del estado como dato destacado: rótulo corto arriba y la fecha en grande."""
+    estado = estado_obra(hitos)
+    if estado is None:
+        return ""
+    rotulo, _, f = estado
+    return (f'<p class="estado"><span class="rotulo">{html.escape(rotulo)}</span>'
+            f'<time class="fecha" datetime="{f:%Y-%m-%d}">{html.escape(fecha_larga(f))}</time></p>')
 
 
 def cifras_portada(dias: pd.DataFrame, hitos: pd.DataFrame) -> list[tuple[str, str, str, str]]:
@@ -867,9 +886,9 @@ def html_cifras(cifras: list[tuple[str, str, str, str]], clase: str = "") -> str
 def lo_esencial(d: dict) -> None:
     dias, hitos = d["dias"], d["hitos"]
     st.title(titular_portada(dias), anchor=False)
-    estado = frase_estado(hitos)
+    estado = html_estado(hitos)
     if estado:
-        st.html(f'<p class="estado">{html.escape(estado)}</p>')
+        st.html(estado)
     st.html(html_cifras(cifras_portada(dias, hitos)))
 
 
