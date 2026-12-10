@@ -1251,9 +1251,14 @@ TIMELAPSE_CSS = """
 .tl input[type=range] { width: 100%; margin: 0; height: 44px; accent-color: var(--st-text-color); cursor: pointer; }
 .tl .tira { display: flex; height: 10px; gap: 0; margin-top: -8px; border-radius: 2px; overflow: hidden; }
 .tl .tira span { flex: 1 1 0; }
-.tl .tira .util { background: var(--si); }
-.tl .tira .nose { background: repeating-linear-gradient(135deg, var(--no) 0 1.5px, transparent 1.5px 3.5px); }
-.tl .tira .sin { background: var(--hueco); box-shadow: inset 0 -2px 0 var(--no); }
+.tl .tira .util, .tl .ley .util { background: var(--si); }
+.tl .tira .nose, .tl .ley .nose { background: repeating-linear-gradient(135deg, var(--no) 0 1.5px, transparent 1.5px 3.5px); }
+.tl .tira .sin, .tl .ley .sin { background: var(--hueco); box-shadow: inset 0 -2px 0 var(--no); }
+/* Leyenda de la tira: muestras del mismo alto y con los mismos colores y patrones */
+.tl .ley { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: -0.6rem 0 0; padding: 0;
+  font-size: 0.8rem; opacity: 0.85; }
+.tl .ley li { display: flex; align-items: center; gap: 0.4rem; }
+.tl .ley span { display: inline-block; width: 1.6rem; height: 10px; border-radius: 2px; }
 .tl .marcas { position: relative; height: 2.4rem; font-size: 0.72rem; }
 .tl .marcas span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; opacity: 0.75; }
 .tl .marcas .vista { top: 0; height: 2.3rem; transform: none; border-left: 1.5px dotted var(--st-text-color); padding: 1.05rem 0 0 4px;
@@ -1288,6 +1293,8 @@ export default function (component) {
     '<div class="tira" aria-hidden="true">' + C.map((c) => '<span class="' + c.e + '"></span>').join('') + '</div>' +
     '<div class="marcas" aria-hidden="true">' + data.marcas.map((m) =>
       '<span class="' + (m.vista ? 'vista' : '') + '" style="left:' + m.x + '%">' + m.texto + '</span>').join('') + '</div></div>' +
+    '<ul class="ley" aria-label="Leyenda de la tira de días">' + data.leyenda.map((l) =>
+      '<li><span class="' + l.e + '" aria-hidden="true"></span>' + l.texto + '</li>').join('') + '</ul>' +
     '<p class="sr" aria-live="polite"></p>';
 
   const img = raiz.querySelector('.lienzo img'), lienzo = raiz.querySelector('.lienzo');
@@ -1422,6 +1429,7 @@ def datos_timelapse(d: dict, c: dict) -> dict:
     ultimo_util = int(np.flatnonzero(dias["estado"].eq(UTIL).to_numpy())[-1])
     return {"cuadros": cuadros, "vistas": {str(k): v for k, v in recortes.items()}, "marcas": marcas,
             "inicio": ultimo_util, "velocidades": [["Lenta", 3], ["Normal", 6], ["Rápida", 12]],
+            "leyenda": [{"e": CLAVE_ESTADO[e], "texto": LEYENDA[e]} for e in ESTADOS],
             "colores": {"si": c["si"], "no": c["no"], "hueco": c["hueco"], "borde": c["borde"], "fondo2": c["fondo2"]}}
 
 
@@ -1737,6 +1745,10 @@ export default function (component) {
   if (activoAntes && parentElement.contains(activoAntes)) m.enfocar = selector(activoAntes);
   const viejo = parentElement.querySelector('.cal');
   if (viejo) m.scroll = viejo.querySelector('.meses').scrollLeft;
+  // «Ver en detalle» (data.ir cambia en cada pedido): mostrar el mes del día elegido aunque el
+  // calendario recuerde otro desplazamiento.
+  const irAlMes = data.ir != null && data.ir !== m.ir;
+  if (irAlMes) { m.ir = data.ir; m.scroll = undefined; }
   parentElement.querySelectorAll('.cal').forEach((e) => e.remove());
 
   const unico = data.modo === 'dia';  // un día cualquiera; si no, dos días con foto útil
@@ -1819,11 +1831,11 @@ export default function (component) {
 
     const meses = raiz.querySelector('.meses');
     if (scroll !== undefined) meses.scrollLeft = scroll;
-    else {  // primera vez: que se vea el mes del día elegido (o de la segunda fecha)
+    else if (irAlMes) {  // viene de «Ver en detalle»: el mes del día elegido (o de la segunda fecha)
       const el = raiz.querySelector('[data-f="' + (unico ? elegido : segunda) + '"]');
       const mes = el && el.closest('.mes');
       if (mes) meses.scrollLeft = Math.max(0, mes.offsetLeft + mes.offsetWidth - meses.clientWidth + 2);
-    }
+    } else meses.scrollLeft = 0;  // primera vez: desde el primer mes con fotos; se avanza con las flechas
     raiz.querySelectorAll('button.dia').forEach((b) => {
       b.addEventListener('click', () => elegirDia(b.dataset.f));
       b.addEventListener('keydown', (ev) => mover(ev, b.dataset.f));
@@ -1921,6 +1933,8 @@ calendario_componente = st.components.v2.component("calendario_dias", css=CALEND
 
 def datos_calendario(dias: pd.DataFrame, c: dict, modo: str, primera: str | None = None,
                      segunda: str | None = None, dia: str | None = None) -> dict:
+    """Datos del calendario. Empieza en el primer mes; si en esta ejecución hay un «Ver en
+    detalle» pendiente (st.session_state.desplazar), «ir» hace que muestre el mes del día elegido."""
     estado = dias.set_index("fecha")["estado"]
     meses = []
     for periodo in pd.period_range(dias["fecha"].min(), dias["fecha"].max(), freq="M"):
@@ -1935,8 +1949,12 @@ def datos_calendario(dias: pd.DataFrame, c: dict, modo: str, primera: str | None
     colores = {"si": c["si"], "si-texto": c["si_texto"], "no": c["no"], "no-suave": c["no_suave"], "tinta": c["tinta"],
                "tenue": c["tenue"], "fondo": c["fondo"], "borde": c["borde"], "radio": "0.6rem"}
     leyenda = [{"e": CLAVE_ESTADO[e], "texto": LEYENDA[e]} for e in ESTADOS]
+    # El calendario del comparador solo se mueve si el pedido trae un par de fechas (destino «comparar»)
+    pedido = st.session_state.get("desplazar")
+    if pedido and modo == "elegir" and pedido["id"] != "comparar":
+        pedido = None
     return {"id": modo, "modo": modo, "meses": meses, "leyenda": leyenda, "colores": colores,
-            "primera": primera, "segunda": segunda, "dia": dia}
+            "primera": primera, "segunda": segunda, "dia": dia, "ir": pedido["n"] if pedido else None}
 
 
 
