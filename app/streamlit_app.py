@@ -99,6 +99,8 @@ FOTO_ANCHO, FOTO_ALTO = 960, 768  # tamaño de las fotos de app/static/fotos
 ANCHO_CONTENIDO = 960
 MINUTOS_LEJOS_MEDIODIA = 30  # en el time-lapse se señala la hora si la foto se aleja más de esto de las 12:00
 TOTAL_PARTES = 4
+# Qué muestra cada vista de la cámara (vistas.csv); una vista sin descripción se nombra solo por su número.
+DESCRIPCION_VISTA = {1: "el puente de frente", 2: "casi solo tráfico"}
 
 st.set_page_config(page_title="Puente sobre el río María Aguilar: lo que muestran las fotos", page_icon="🌉",
                    layout="wide")
@@ -392,6 +394,9 @@ h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height:
 .claridad {{ display: inline-block; margin: 0; padding: 0.3rem 0.75rem; border: 1px solid {c['borde']};
              border-radius: 999px; font-size: 0.9rem; color: {c['tenue']}; }}
 .claridad b {{ color: {c['tinta']}; }}
+.entrada {{ margin: 0.2rem 0 0.5rem; font-family: "Source Serif 4", Georgia, serif; font-weight: 600;
+            font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem); line-height: 1.35; color: {c['tinta']}; max-width: 52ch; }}
+.cierre {{ margin: 0 0 1rem; font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem); line-height: 1.5; color: {c['tinta']}; max-width: 62ch; }}
 .alcance {{ margin: 0; font-size: 0.95rem; color: {c['tinta']}; max-width: 68ch; }}
 
 /* Fotos: un solo marco (misma proporción, esquinas y borde), sin ampliar más allá de su tamaño */
@@ -881,10 +886,6 @@ HISTORIA_CSS = """
 .hist { position: relative; font-family: var(--st-font, sans-serif); color: var(--st-text-color);
   --top: 3.6rem; display: grid; grid-template-columns: minmax(0, 1fr); }
 .hist button { font-family: var(--st-font, sans-serif); color: inherit; cursor: pointer; }
-.hist .tarjeta .detalle { margin-top: 0.6rem; min-height: 44px; padding: 0 0.9rem; border-radius: 0.6rem; border: 1px solid var(--borde);
-  background: transparent; font: 600 0.92rem/1 var(--st-font, sans-serif); }
-.hist .tarjeta .detalle:hover { border-color: var(--st-text-color); }
-.hist .tarjeta .detalle:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
 .hist .graf { position: sticky; top: var(--top); z-index: 2; background: var(--st-background-color);
   padding: 0.35rem 0 0.6rem; align-self: start; }
 .hist .cab { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; }
@@ -928,10 +929,10 @@ HISTORIA_CSS = """
   transition: opacity 0.3s ease; }
 .hist .paso.activo .tarjeta { opacity: 1; }
 .hist .tarjeta:focus-visible { outline: 3px solid var(--st-text-color); outline-offset: 3px; }
-.hist .tarjeta h3 { font-family: "Source Serif 4", Georgia, serif; font-size: 1.2rem; line-height: 1.2; margin: 0.15rem 0 0.4rem; }
+.hist .tarjeta h3 { font-family: "Source Serif 4", Georgia, serif; font-weight: 700; font-size: 1.35rem; line-height: 1.18;
+  letter-spacing: -0.005em; margin: 0.3rem 0 0.45rem; text-wrap: pretty; }
 .hist .tarjeta p { margin: 0.3rem 0 0; }
-.hist .tarjeta .meta { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; margin: 0; }
-.hist .tarjeta .clar { font-size: 0.88rem; opacity: 0.8; }
+.hist .tarjeta .meta { font-size: 0.76rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.7; margin: 0; }
 @media (max-width: 520px) {
   .hist .parte { display: none; }
 }
@@ -941,6 +942,7 @@ HISTORIA_CSS = """
   .hist .pasos { grid-column: 1; grid-row: 1; padding-bottom: 25vh; }
   .hist .paso { min-height: 55vh; }
   .hist .paso:first-child { min-height: 50vh; }
+  .hist .tarjeta h3 { font-size: 1.6rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hist .cuadro, .hist .tarjeta { transition: none; }
@@ -949,7 +951,7 @@ HISTORIA_CSS = """
 
 HISTORIA_JS = """
 export default function (component) {
-  const { data, parentElement, setTriggerValue } = component;
+  const { data, parentElement } = component;
   parentElement.querySelectorAll('.histw').forEach((e) => e.remove());
   const raiz = document.createElement('div');
   raiz.className = 'histw';
@@ -1073,9 +1075,6 @@ export default function (component) {
   }
   raiz.querySelector('.marco').addEventListener('click', (e) => { if (!e.target.closest('.ampliar')) ampliar(); });
   raiz.querySelector('.graf .ampliar').addEventListener('click', ampliar);
-  raiz.querySelectorAll('[data-detalle-a]').forEach((b) => b.addEventListener('click', () => {
-    setTriggerValue('detalle', { a: b.dataset.detalleA, b: b.dataset.detalleB, texto: b.dataset.texto });
-  }));
   alternar.addEventListener('click', () => {
     const c = pasos[actual].cuadros;
     if (c.length > 1) mostrar(mostrado === c[0] ? c[1] : c[0]);
@@ -1133,19 +1132,19 @@ def x_en_periodo(dias: pd.DataFrame, f: pd.Timestamp, margen: float = 2.0) -> fl
     return round(margen + (f - inicio) / (fin - inicio) * (100 - 2 * margen), 3)
 
 
-def tarjeta(meta: str, titulo: str | None, parrafos: list[str], clar: str | None = None,
-            detalle: dict | None = None) -> str:
+def tarjeta(meta: str, titulo: str | None, parrafos: list[str]) -> str:
+    """Tarjeta del recorrido: línea de fechas, título y texto."""
     partes = [f'<p class="meta">{html.escape(meta)}</p>']
     if titulo:
         partes.append(f"<h3>{html.escape(titulo)}</h3>")
     partes += [f"<p>{html.escape(t)}</p>" for t in parrafos]
-    if clar:
-        partes.append(f'<p class="clar">Qué tan claro se ve en las fotos: <b>{html.escape(clar)}</b></p>')
-    if detalle:
-        partes.append(f'<button type="button" class="detalle" data-detalle-a="{detalle["a"]}" data-detalle-b="{detalle["b"]}" '
-                      f'data-texto="{html.escape(detalle["texto"])}" aria-label="{html.escape(detalle["aria"])}">'
-                      "Ver en detalle →</button>")
     return "".join(partes)
+
+
+def frase_hito(h) -> str:
+    """Frase corta de la tarjeta (columna «frase» de hitos.csv); si falta, la descripción completa."""
+    frase = getattr(h, "frase", None)
+    return frase if isinstance(frase, str) and frase.strip() else h.descripcion
 
 
 def detalle_hito(h) -> dict:
@@ -1161,7 +1160,6 @@ def datos_recorrido(d: dict, c: dict) -> dict:
     dias, hitos, alineacion = d["dias"], d["hitos"], d["alineacion"]
     util = utiles(dias)
     primera = util.iloc[0]
-    meses = round((util["fecha"].max() - primera["fecha"]).days / 30.44)
     sin_ajuste = {"tx": 0, "ty": 0, "rot": 0, "escala": 1}
     pasos = [{
         "hito": None, "parte": f"Parte 1 de {TOTAL_PARTES} · Al inicio", "ventana": None,
@@ -1169,9 +1167,7 @@ def datos_recorrido(d: dict, c: dict) -> dict:
                    "rotulo": f"{fecha(primera['fecha'], dia_semana=True)}, {hora(primera['fecha_hora_foto'])}",
                    "ajuste": sin_ajuste}],
         "html": tarjeta(f"Parte 1 · {fecha(primera['fecha'])}", "Así se veía la obra al inicio",
-                        [f"Es la primera foto útil de la cámara, del {fecha_larga(primera['fecha'])}. Desde aquí la "
-                         f"cámara siguió la obra durante unos {palabra(meses) if meses < len(NUMEROS) else meses} meses.",
-                         "Siga bajando para ver qué cambió."])}]
+                        ["Primera foto útil de la cámara. Siga bajando para ver qué cambió."])}]
     total = len(hitos)
     eje_hitos = []
     for h in hitos.itertuples():
@@ -1192,7 +1188,7 @@ def datos_recorrido(d: dict, c: dict) -> dict:
                  "rotulo": f"Después · {fecha(h.fecha_hora_despues, dia_semana=True)}, {hora(h.fecha_hora_despues)}",
                  "ajuste": aj_despues}],
             "html": tarjeta(f"Cambio {h.numero} de {total} · {rango(h.fecha_inicio, h.fecha_fin)}", h.titulo,
-                            [h.descripcion], claridad(pd.Series(h._asdict())), detalle_hito(h))})
+                            [frase_hito(h)])})
     inicio, fin = dias["fecha"].min(), dias["fecha"].max()
     meses_eje = pd.date_range(inicio.to_period("M").to_timestamp(), fin, freq="MS")
     return {
@@ -1210,11 +1206,12 @@ def recorrido(d: dict, c: dict) -> None:
     n = len(hitos)
     seccion("Partes 1 y 2 · Al inicio y qué cambió",
             f"{palabra(n, True) if n < len(NUMEROS) else n} {'cambio visible' if n == 1 else 'cambios visibles'} en la obra"
-            if n else "Cómo estaba la obra al inicio",
-            "Baje para avanzar o elija un número en la línea de tiempo; la foto se queda fija y cambia con el texto."
-            if n else None, parte=2 if n else 1)
-    resultado = historia_componente(data=datos_recorrido(d, c), key="recorrido", on_detalle_change=lambda: None)
-    atender_detalle(getattr(resultado, "detalle", None))
+            if n else "Cómo estaba la obra al inicio", parte=2 if n else 1)
+    st.html('<p class="entrada">¿Qué se puede comprobar de esta obra con las fotos de una cámara?</p>')
+    if n:
+        st.html('<p class="bajada">Baje para avanzar o elija un número en la línea de tiempo; la foto se queda fija y '
+                'cambia con el texto.</p>')
+    historia_componente(data=datos_recorrido(d, c), key="recorrido")
 
 
 # ============================================================================
@@ -1442,9 +1439,7 @@ def hoy(d: dict) -> None:
     ultima = util.iloc[-1]
     cambio = cambios_de_vista(d["vistas"])
     seccion("Parte 3 · Cómo está hoy", f"La última foto útil es del {fecha_larga(ultima['fecha'])}", id_="parte-hoy",
-            frase=
-            "Cada cuadro es un día, con la foto más cercana al mediodía. Los días sin evidencia aparecen como una "
-            "pausa en lugar de saltarse.", parte=3)
+            frase="Un cuadro por día. Los días sin foto útil aparecen como una pausa.", parte=3)
     resultado = timelapse_componente(data=datos_timelapse(d, d["c"]), key="timelapse", on_detalle_change=lambda: None)
     atender_detalle(getattr(resultado, "detalle", None))
     lejos = util[(util["fecha_hora_foto"].dt.hour * 60 + util["fecha_hora_foto"].dt.minute - 720).abs()
@@ -1454,8 +1449,8 @@ def hoy(d: dict) -> None:
     if estado:
         texto.append(estado)
     if len(cambio):
-        texto.append(f"El {fecha_larga(cambio.iloc[0])} la cámara pasó a mostrar otra vista, más cerca de la vía; "
-                     "desde entonces el puente casi no se ve.")
+        texto.append(f"Desde el {fecha_larga(cambio.iloc[0])} la cámara muestra otra vista, más cerca de la vía, y el "
+                     "puente casi no se ve.")
     st.markdown(" ".join(texto))
     descripcion(
         f"Time-lapse de {len(dias)} días, {rango_largo(dias['fecha'].min(), dias['fecha'].max())}. "
@@ -1596,12 +1591,10 @@ def conteo_mensual(fotos: pd.DataFrame) -> pd.DataFrame:
 def lo_que_no_se_ve(d: dict, c: dict) -> None:
     tabla = conteo_mensual(d["fotos"])
     util = tabla["útil"]
-    poco, mucho = util.idxmin(), util.idxmax()
+    poco = util.idxmin()
     seccion("Cierre · Lo que no se ve",
             f"En {MESES_LARGO[poco.month - 1]} de {poco.year} casi no hay fotos útiles de la obra",
-            f"Cada punto es una de las {miles(len(d['fotos']))} fotos que tomó la cámara. "
-            f"{mes_largo(mucho)} tiene {miles(util[mucho])} fotos útiles; {MESES_LARGO[poco.month - 1]} de {poco.year}, "
-            f"solo {miles(util[poco])}.", parte=4, id_="parte-no-se-ve")
+            f"Cada punto es una de las {miles(len(d['fotos']))} fotos de la cámara.", parte=4, id_="parte-no-se-ve")
     etiquetas = {CLAVE_FOTO[e]: mayuscula(e) for e in ESTADOS_FOTO}
     meses = []
     for periodo, fila in tabla.iterrows():
@@ -1614,10 +1607,11 @@ def lo_que_no_se_ve(d: dict, c: dict) -> None:
                             "colores": {k: c[k] for k in ("util", "calidad", "noche", "sinvista")}, "borde": c["borde"]},
                       key="puntos_mes")
     tramos = tramos_sin_evidencia(d["dias"])
+    sin_util = int(d["dias"]["estado"].ne(UTIL).sum())
     st.markdown(
-        f"En {plural(int(d['dias']['estado'].ne(UTIL).sum()), 'día')} de {len(d['dias'])} no hay ninguna foto útil de la obra. "
-        + (f"El tramo más largo va {rango_largo(tramos.iloc[0]['inicio'], tramos.iloc[0]['fin'])}: "
-           f"{int(tramos.iloc[0]['dias'])} días seguidos en los que la obra pudo cambiar sin quedar registrada." if len(tramos) else ""))
+        f"{miles(sin_util)} de los {miles(len(d['dias']))} días {'no tiene' if sin_util == 1 else 'no tienen'} ninguna foto útil"
+        + (f"; el tramo más largo suma {plural(int(tramos.iloc[0]['dias']), 'día')} seguidos, "
+           f"{rango_largo(tramos.iloc[0]['inicio'], tramos.iloc[0]['fin'])}." if len(tramos) else "."))
     with st.expander("Descripción del gráfico y tabla"):
         st.markdown(
             f"Una fila por mes, {rango_largo(d['dias']['fecha'].min(), d['dias']['fecha'].max())}. Cada punto es una foto; "
@@ -1633,6 +1627,25 @@ def lo_que_no_se_ve(d: dict, c: dict) -> None:
                 + f"<th class='n'>Total</th></tr></thead><tbody>{tabla_html}</tbody></table></div>")
 
 
+def cierre_historia(d: dict) -> str | None:
+    """Dos frases: qué permiten afirmar las fotos y qué no."""
+    dias, hitos = d["dias"], d["hitos"]
+    sin_util = int(dias["estado"].ne(UTIL).sum())
+    no_permiten = (f"No permiten saber qué pasó en los {plural(sin_util, 'día')} sin fotos útiles, ni el costo, los "
+                   "plazos o el avance de la obra.")
+    if hitos.empty:
+        return no_permiten
+    a, b = hitos["fecha_inicio"].min().to_period("M"), hitos["fecha_fin"].max().to_period("M")
+    n = len(hitos)
+    afirmar = (f"Las fotos permiten afirmar que entre {minuscula(mes_largo(a))} y {minuscula(mes_largo(b))} hubo "
+               f"{plural(n, 'cambio visible', 'cambios visibles')}" if a != b else
+               f"Las fotos permiten afirmar que en {minuscula(mes_largo(a))} hubo {plural(n, 'cambio visible', 'cambios visibles')}")
+    uso = hito_en_uso(hitos)
+    if uso is not None:
+        afirmar += f" y que desde el {fecha_larga(uso['fecha_fin'])} circulan vehículos sobre el puente"
+    return f"{afirmar}. {no_permiten}"
+
+
 def pestana_historia(d: dict, c: dict) -> None:
     lo_esencial(d)
     recorrido(d, c)
@@ -1640,6 +1653,9 @@ def pestana_historia(d: dict, c: dict) -> None:
     lo_que_no_se_ve(d, c)
     resumen_historia(d, c)
     st.html('<div class="seccion" aria-hidden="true"></div>')
+    cierre = cierre_historia(d)
+    if cierre:
+        st.html(f'<p class="cierre">{html.escape(cierre)}</p>')
     st.html('<p class="alcance">Este sitio muestra únicamente lo que se observa en las fotos de la cámara; no informa '
             'presupuesto, plazos ni porcentaje de avance de la obra. El detalle de cada día y el método están en las '
             'pestañas «Explorar y verificar» y «Datos y método».</p>')
@@ -2370,14 +2386,35 @@ def descargas() -> None:
                             width="stretch")
 
 
+def cifras_por_vista(d: dict) -> tuple[list[tuple[str, str, str, str]], str]:
+    """Una cifra por vista de la cámara (días con evidencia de los días que duró la vista) y una
+    nota con el periodo total y los días que no corresponden a ninguna vista."""
+    dias = d["dias"]
+    cifras = []
+    for v in d["vistas"].sort_values("fecha_inicio").itertuples():
+        de_vista = dias[dias["vista"].eq(v.vista)]
+        que = DESCRIPCION_VISTA.get(int(v.vista))
+        cifras.append(("si", miles(de_vista["estado"].eq(UTIL).sum()), f"de {plural(len(de_vista), 'día')}",
+                       f"con evidencia en la vista {v.vista}{f', {que}' if que else ''} "
+                       f"({rango(v.fecha_inicio, v.fecha_fin)})"))
+    nota = f"Periodo: {plural(len(dias), 'día')}, {rango(dias['fecha'].min(), dias['fecha'].max())}."
+    sin_vista = dias[dias["vista"].isna()]
+    if len(sin_vista):
+        nota += (f" {mayuscula(plural(len(sin_vista), 'día'))} no {'corresponde' if len(sin_vista) == 1 else 'corresponden'} "
+                 f"a ninguna vista porque la cámara no mostró la obra"
+                 + (f" ({rango(sin_vista['fecha'].min(), sin_vista['fecha'].max())})."
+                    if len(sin_vista) == (sin_vista['fecha'].max() - sin_vista['fecha'].min()).days + 1 else "."))
+    return cifras, nota
+
+
 def pestana_datos(d: dict, c: dict) -> None:
     dias, fotos = d["dias"], d["fotos"]
     utilizables = int(fotos["estado"].eq("útil").sum())
-    st.html('<div style="height:0.75rem"></div>' + html_cifras([
-        ("", miles(len(fotos)), "", "fotos originales"),
-        ("si", miles(utilizables), "", f"utilizables ({round(100 * utilizables / len(fotos))} %)"),
-        ("", miles(len(dias)), "", f"días, {rango(dias['fecha'].min(), dias['fecha'].max())}"),
-        ("si", miles(dias["estado"].eq(UTIL).sum()), "", "días con evidencia de la obra")], "cuatro"))
+    por_vista, nota = cifras_por_vista(d)
+    cifras = [("", miles(len(fotos)), "", "fotos originales"),
+              ("si", miles(utilizables), "", f"utilizables ({round(100 * utilizables / len(fotos))} %)")] + por_vista
+    st.html('<div style="height:0.75rem"></div>' + html_cifras(cifras, "cuatro" if len(cifras) == 4 else ""))
+    st.caption(nota)
 
     fig, tabla = grafico_dias_mes(dias, c)
     peor = (tabla[UTIL] / tabla.sum(axis=1)).idxmin()
