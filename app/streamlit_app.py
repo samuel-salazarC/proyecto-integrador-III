@@ -300,7 +300,11 @@ def ajuste_par(alineacion: pd.DataFrame, a: pd.Timestamp, b: pd.Timestamp) -> di
 
 def estilos(c: dict) -> None:
     st.html(f"""<style>
-[data-testid="stMainBlockContainer"] {{ max-width: {ANCHO_CONTENIDO + 40}px; padding: 1.5rem 1rem 5rem; }}
+/* La barra superior de Streamlit (menú; en Community Cloud también Fork y GitHub) es fija, opaca y
+   mide 3.75rem (sizes.headerHeight de Streamlit; 64 px medidos tanto en local como en Cloud). El
+   contenido empieza debajo de ella, con un respiro, para que las pestañas se vean completas. */
+[data-testid="stMainBlockContainer"] {{ max-width: {ANCHO_CONTENIDO + 40}px;
+    padding: calc(3.75rem + 0.75rem) 1rem 5rem; }}
 h1, h2, h3 {{ font-family: "Source Serif 4", Georgia, serif !important; }}
 [data-testid="stHeadingWithActionElements"] h2, [data-testid="stHeadingWithActionElements"] h3 {{ padding-top: 0.2rem !important; }}
 h1 {{ font-size: clamp(2rem, 1.3rem + 3.2vw, 3.3rem) !important; line-height: 1.05 !important;
@@ -309,31 +313,42 @@ h2 {{ font-size: clamp(1.5rem, 1.15rem + 1.8vw, 2.3rem) !important; line-height:
 h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height: 1.2 !important; }}
 [data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] p {{ max-width: 68ch; }}
 
-/* Pestañas como botones: borde redondeado, texto en negrita y zona táctil de 44 px; la activa con
-   fondo «si». En pantallas angostas pasan a una segunda fila en vez de cortar los nombres. El
-   relleno de la fila deja ver el contorno de foco. */
-[role="tablist"]:has(> [data-testid="stTab"]) {{ display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none;
-                                                  padding: 5px 5px 0.6rem; border: 0; box-shadow: none; }}
+/* Pestañas como en la v1: sin fondo ni bordes de botón, texto en negrita y zona táctil de 44 px.
+   La activa lleva una línea inferior gruesa en azul «si»; las demás, texto suave que se oscurece
+   al pasar el mouse. Una línea fina bajo toda la fila las agrupa. En pantallas angostas pasan a
+   una segunda fila en vez de cortar los nombres. */
+[role="tablist"]:has(> [data-testid="stTab"]) {{ display: flex; gap: 1.6rem; overflow-x: auto; scrollbar-width: none;
+    padding: 4px 4px 0; border: 0; box-shadow: inset 0 -1px 0 {c['borde']}; }}
 [role="tablist"] > [data-testid="stTab"] {{ display: flex; align-items: center; flex-shrink: 0; min-height: 44px;
-    padding: 0.4rem 1.05rem; margin: 0; border: 1.5px solid {c['tenue']}; border-radius: 0.65rem; background: transparent;
-    cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; }}
-[role="tablist"] > [data-testid="stTab"] p {{ margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.2;
-    white-space: nowrap; color: {c['tinta']}; }}
-[role="tablist"] > [data-testid="stTab"]:hover {{ background: {c['fondo2']}; border-color: {c['tinta']}; }}
-[role="tablist"] > [data-testid="stTab"][aria-selected="true"] {{ background: {c['si']}; border-color: {c['si']}; }}
-[role="tablist"] > [data-testid="stTab"][aria-selected="true"] p {{ color: {c['si_texto']}; }}
-[role="tablist"] > [data-testid="stTab"]:focus-visible {{ outline: 3px solid {c['tinta']}; outline-offset: 2px; }}
+    padding: 0.35rem 0.15rem; margin: 0; border: 0; border-bottom: 4px solid transparent; border-radius: 0;
+    background: transparent; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }}
+[role="tablist"] > [data-testid="stTab"] p {{ margin: 0; font-size: 1.12rem; font-weight: 700; line-height: 1.2;
+    white-space: nowrap; color: {c['tenue']}; transition: color 0.15s ease; }}
+[role="tablist"] > [data-testid="stTab"]:hover {{ background: transparent; }}
+[role="tablist"] > [data-testid="stTab"]:hover p {{ color: {c['tinta']}; }}
+[role="tablist"] > [data-testid="stTab"][aria-selected="true"] {{ border-bottom-color: {c['si']}; }}
+[role="tablist"] > [data-testid="stTab"][aria-selected="true"] p {{ color: {c['tinta']}; }}
+[role="tablist"] > [data-testid="stTab"]:focus-visible {{ outline: 3px solid {c['tinta']}; outline-offset: -1px;
+    border-radius: 0.3rem 0.3rem 0 0; }}
 [role="tablist"] > [data-testid="stTab"] .react-aria-SelectionIndicator {{ display: none; }}
-@media (prefers-reduced-motion: reduce) {{ [role="tablist"] > [data-testid="stTab"] {{ transition: none; }} }}
+@media (prefers-reduced-motion: reduce) {{
+  [role="tablist"] > [data-testid="stTab"], [role="tablist"] > [data-testid="stTab"] p {{ transition: none; }}
+}}
 @media (max-width: 640px) {{
-  [role="tablist"]:has(> [data-testid="stTab"]) {{ flex-wrap: wrap; overflow-x: visible; }}
+  [role="tablist"]:has(> [data-testid="stTab"]) {{ flex-wrap: wrap; overflow-x: visible; column-gap: 1.1rem; }}
 }}
 @media (max-width: 420px) {{
-  [role="tablist"]:has(> [data-testid="stTab"]) {{ gap: 0.4rem; }}
-  [role="tablist"] > [data-testid="stTab"] {{ padding: 0.4rem 0.7rem; }}
-  [role="tablist"] > [data-testid="stTab"] p {{ font-size: 0.95rem; }}
+  [role="tablist"]:has(> [data-testid="stTab"]) {{ column-gap: 0.65rem; padding: 4px 0 0; }}
+  [role="tablist"] > [data-testid="stTab"] {{ padding: 0.35rem 0; }}
+  [role="tablist"] > [data-testid="stTab"] p {{ font-size: 0.92rem; }}
 }}
-/* Componente invisible que devuelve el foco a las pestañas (no ocupa espacio) */
+/* Cambio de pestaña. Streamlit vacía el panel anterior antes de recibir el nuevo: el alto mínimo
+   evita que la página se encoja y el navegador mueva el scroll (las pestañas no saltan), y el
+   fundido tapa la carga del contenido a trozos. Se dispara al pasar el panel de oculto a visible. */
+[data-testid="stTabPanel"] {{ min-height: 100dvh; animation: panel-aparece 250ms ease-out both; }}
+@keyframes panel-aparece {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+@media (prefers-reduced-motion: reduce) {{ [data-testid="stTabPanel"] {{ animation: none; }} }}
+/* Componente invisible de las pestañas: foco con flechas y desplazamiento al cambiar (no ocupa espacio) */
 .st-key-foco_pestanas {{ display: none; }}
 /* Destinos de los saltos: quedan bajo la barra superior de Streamlit */
 .ancla {{ scroll-margin-top: 4.5rem; outline: none; }}
@@ -2466,32 +2481,80 @@ def pestana_datos(d: dict, c: dict) -> None:
 
 # ============================================================================
 
-# Al cambiar de pestaña con las flechas, Streamlit vuelve a dibujar las pestañas y a veces el foco
-# cae al <body>, así que la siguiente flecha no hace nada. Este componente invisible devuelve el
-# foco a la pestaña seleccionada si eso ocurre en los segundos siguientes a una flecha (o Inicio
-# y Fin) sobre las pestañas; un clic o toque en otra parte cancela la vigilancia.
+# Componente invisible que acompaña a las pestañas (escucha en el documento, antes que Streamlit):
+# 1. Foco con flechas. Al cambiar de pestaña con las flechas, Streamlit vuelve a dibujar las
+#    pestañas y a veces el foco cae al <body>, así que la siguiente flecha no hace nada. Si eso
+#    ocurre en los segundos siguientes a una flecha (o Inicio y Fin) sobre las pestañas, devuelve el
+#    foco a la pestaña seleccionada; un clic o toque en otra parte cancela la vigilancia.
+# 2. Desplazamiento. Si al cambiar de pestaña la página está desplazada más abajo de las pestañas,
+#    sostiene el alto de la página (el panel anterior se vacía de inmediato y el navegador saltaría)
+#    y la lleva con desplazamiento suave hasta dejar las pestañas justo bajo la barra de Streamlit;
+#    sin animación con prefers-reduced-motion. Solo reacciona a clics y teclas sobre las pestañas:
+#    «Ver en detalle» cambia de pestaña desde Python y su desplazamiento a la sección manda.
 FOCO_PESTANAS_JS = """
 export default function () {
   const TECLAS = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-  let hasta = 0, iv = null;
+  const reducir = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let hasta = 0, iv = null, soltar = null;
   function revisar() {
     if (performance.now() > hasta) { clearInterval(iv); iv = null; return; }
     if (document.activeElement && document.activeElement !== document.body) return;
     const t = document.querySelector('[role="tablist"] > [role="tab"][aria-selected="true"]');
     if (t) t.focus({ preventScroll: true });
   }
+  function subirAPestanas(tab) {
+    if (soltar) return;  // ya hay un desplazamiento en curso (pointerdown y click del mismo toque)
+    const main = document.querySelector('[data-testid="stMain"]');
+    const lista = tab.closest('[role="tablist"]');
+    const raiz = tab.closest('[data-testid="stTabs"]');
+    if (!main || !lista || !raiz) return;
+    const barra = document.querySelector('[data-testid="stHeader"]');
+    const bajoBarra = (barra ? barra.getBoundingClientRect().bottom : 0) + 8;
+    const sobra = lista.getBoundingClientRect().top - bajoBarra;
+    if (sobra >= 0) return;  // las pestañas se ven: el alto mínimo del panel basta
+    const destino = Math.max(0, main.scrollTop + sobra);
+    // Sostiene el alto: el panel anterior se vacía al instante y el navegador saltaría hacia arriba.
+    const arribaRaiz = raiz.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+    raiz.style.minHeight = Math.ceil(main.scrollHeight - arribaRaiz) + 'px';
+    let reserva = null;
+    const llego = () => { if (Math.abs(main.scrollTop - destino) < 2) fin(); };
+    const fin = () => {
+      raiz.style.minHeight = ''; main.removeEventListener('scrollend', llego); clearTimeout(reserva); soltar = null;
+    };
+    soltar = fin;
+    reserva = setTimeout(fin, 2500);
+    // Se desplaza después de que la pestaña recibe el foco y la selección, que cortarían el desplazamiento.
+    setTimeout(() => {
+      if (soltar !== fin) return;
+      if (reducir.matches) { main.scrollTo({ top: destino, behavior: 'auto' }); requestAnimationFrame(fin); return; }
+      main.addEventListener('scrollend', llego);
+      main.scrollTo({ top: destino, behavior: 'smooth' });
+    }, 30);
+  }
+  const pestanaNueva = (e) => {
+    const tab = e.target instanceof Element && e.target.closest('[role="tablist"] > [role="tab"]');
+    return tab && tab.getAttribute('aria-selected') !== 'true' ? tab : null;
+  };
+  const alTocar = (e) => {
+    hasta = 0;
+    const tab = pestanaNueva(e);
+    if (tab) subirAPestanas(tab);
+  };
   const alTeclear = (e) => {
     if (!TECLAS.includes(e.key) || !(e.target instanceof Element) || !e.target.closest('[role="tab"]')) return;
     hasta = performance.now() + 5000;
     if (!iv) iv = setInterval(revisar, 50);
+    subirAPestanas(e.target.closest('[role="tab"]'));
   };
-  const alTocar = () => { hasta = 0; };
   document.addEventListener('keydown', alTeclear, true);
   document.addEventListener('pointerdown', alTocar, true);
+  document.addEventListener('click', alTocar, true);
   return () => {
     document.removeEventListener('keydown', alTeclear, true);
     document.removeEventListener('pointerdown', alTocar, true);
+    document.removeEventListener('click', alTocar, true);
     clearInterval(iv);
+    if (soltar) soltar();
   };
 }
 """
