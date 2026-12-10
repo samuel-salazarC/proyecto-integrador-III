@@ -91,7 +91,7 @@ PALABRA_PUENTE_EN_USO = "vehículos"
 FOTO_RADIO = "10px"
 FOTO_PROPORCION = "5 / 4"
 FOTO_ANCHO, FOTO_ALTO = 960, 768  # tamaño de las fotos de app/static/fotos
-ANCHO_CONTENIDO = 960
+ANCHO_CONTENIDO = 1320  # px de contenido en pantallas de computadora (contenedor de 1400 con márgenes)
 MINUTOS_LEJOS_MEDIODIA = 30  # en el time-lapse se señala la hora si la foto se aleja más de esto de las 12:00
 TOTAL_PARTES = 3
 # Qué muestra cada vista de la cámara (vistas.csv); una vista sin descripción se nombra solo por su número.
@@ -302,13 +302,17 @@ def estilos(c: dict) -> None:
 /* La barra superior de Streamlit (menú; en Community Cloud también Fork y GitHub) es fija, opaca y
    mide 3.75rem (sizes.headerHeight de Streamlit; 64 px medidos tanto en local como en Cloud). El
    contenido empieza debajo de ella, con un respiro, para que las pestañas se vean completas. */
-[data-testid="stMainBlockContainer"] {{ max-width: {ANCHO_CONTENIDO + 40}px;
-    padding: calc(3.75rem + 0.75rem) 1rem 5rem; }}
+[data-testid="stMainBlockContainer"] {{ max-width: 1400px;
+    padding: calc(3.75rem + 0.75rem) clamp(1rem, 4vw, 4rem) 5rem; }}
+/* Computadora y proyector: letra base más grande (el celular queda en 17 px, theme.baseFontSize).
+   Todo lo que se mide en rem crece con ella. */
+@media (min-width: 1200px) {{ html {{ font-size: 18px; }} }}
+@media (min-width: 1600px) {{ html {{ font-size: 19px; }} }}
 h1, h2, h3 {{ font-family: "Source Serif 4", Georgia, serif !important; }}
 [data-testid="stHeadingWithActionElements"] h2, [data-testid="stHeadingWithActionElements"] h3 {{ padding-top: 0.2rem !important; }}
-h1 {{ font-size: clamp(2rem, 1.3rem + 3.2vw, 3.3rem) !important; line-height: 1.05 !important;
+h1 {{ font-size: clamp(2rem, 1.3rem + 3.2vw, 3.8rem) !important; line-height: 1.05 !important;
       letter-spacing: -0.02em; padding-bottom: 0.3rem !important; }}
-h2 {{ font-size: clamp(1.5rem, 1.15rem + 1.8vw, 2.3rem) !important; line-height: 1.12 !important; letter-spacing: -0.01em; }}
+h2 {{ font-size: clamp(1.5rem, 1.15rem + 1.8vw, 2.6rem) !important; line-height: 1.12 !important; letter-spacing: -0.01em; }}
 h3 {{ font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.6rem) !important; line-height: 1.2 !important; }}
 [data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] p {{ max-width: 68ch; }}
 
@@ -586,7 +590,7 @@ def mostrar_foto(ruta: str, momento: pd.Timestamp, pie: str, c: dict, key: str) 
 # «Mostrar dónde cambió» (solo si las fechas son días con evidencia consecutivos de la misma
 # vista) superpone el mapa de cambio de 07 en magenta. El modo elegido se recuerda.
 COMPARADOR_CSS = """
-.cmp { font-family: var(--st-font, sans-serif); color: var(--st-text-color); max-width: 960px; }
+.cmp { font-family: var(--st-font, sans-serif); color: var(--st-text-color); }
 .cmp .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.6rem; }
 .cmp .modos { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .cmp button.m, .cmp .pausa { min-height: 44px; padding: 0 0.85rem; border-radius: 0.6rem; border: 1px solid var(--borde);
@@ -938,7 +942,7 @@ HISTORIA_CSS = """
   .hist .parte { display: none; }
 }
 @media (min-width: 820px) {
-  .hist { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr); column-gap: 2rem; }
+  .hist { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.6fr); column-gap: 2rem; }
   .hist .graf { grid-column: 2; grid-row: 1; }
   .hist .pasos { grid-column: 1; grid-row: 1; padding-bottom: 25vh; }
   .hist .paso { min-height: 55vh; }
@@ -1217,9 +1221,9 @@ def recorrido(d: dict, c: dict) -> None:
 # barra para ir a cualquier día (flechas del teclado) y una tira con la evidencia de cada día
 # debajo. Las fotos se cargan por adelantado de a pocas; si la siguiente no llegó, se espera.
 TIMELAPSE_CSS = """
-.tl { font-family: var(--st-font, sans-serif); color: var(--st-text-color); max-width: 960px; }
+.tl { font-family: var(--st-font, sans-serif); color: var(--st-text-color); }
 .tl .marco { position: relative; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 10px; border: 1px solid var(--borde);
-  box-sizing: border-box; background: var(--fondo2); width: min(100%, calc((100vh - 17rem) * 1.25)); }
+  box-sizing: border-box; background: var(--fondo2); width: min(100%, calc((100vh - 17rem) * 1.25)); margin: 0 auto; }
 .tl .lienzo { position: absolute; inset: 0; transform-origin: 0 0; }
 .tl .lienzo img { width: 100%; height: auto; display: block; transform-origin: 50% 50%; cursor: zoom-in; }
 .tl .ampliar[hidden] { display: none; }
@@ -2054,9 +2058,12 @@ def dia_por_dia(d: dict, c: dict) -> None:
             "cambio.", id_="detalle-dia")
     aviso_de_detalle("detalle-dia")
     validas = set(dias["fecha"].dt.strftime("%Y-%m-%d"))
-    actual = st.session_state.get("dia_explora", utiles(dias)["fecha"].iloc[-1].strftime("%Y-%m-%d"))
+    # Por defecto, el primer día con foto útil: coincide con el primer mes que muestra el calendario.
+    # «Ver en detalle» lo cambia (dia_explora).
+    por_defecto = utiles(dias)["fecha"].iloc[0].strftime("%Y-%m-%d")
+    actual = st.session_state.get("dia_explora", por_defecto)
     if actual not in validas:
-        actual = utiles(dias)["fecha"].iloc[-1].strftime("%Y-%m-%d")
+        actual = por_defecto
     resultado = calendario_componente(data=datos_calendario(dias, c, "dia", dia=actual), key="calendario_dia",
                                       on_dia_change=lambda: None)
     nuevo = getattr(resultado, "dia", None)
@@ -2064,6 +2071,19 @@ def dia_por_dia(d: dict, c: dict) -> None:
         st.session_state.dia_explora = nuevo
         st.rerun()
     detalle_dia(d, c, pd.Timestamp(actual))
+
+
+def par_inicial(d: dict, validas: set[str]) -> tuple[str, str]:
+    """Par por defecto del comparador: el del primer cambio de la historia (fotos de antes y de
+    después), que cae en los primeros meses del calendario; si no sirve, los dos primeros días útiles."""
+    hitos = d["hitos"]
+    if len(hitos):
+        h = hitos.iloc[0]
+        par = (f"{h['fecha_hora_antes']:%Y-%m-%d}", f"{h['fecha_hora_despues']:%Y-%m-%d}")
+        if set(par) <= validas and par[0] < par[1]:
+            return par
+    primeros = sorted(validas)[:2]
+    return primeros[0], primeros[1]
 
 
 def comparar(d: dict, c: dict) -> None:
@@ -2074,8 +2094,7 @@ def comparar(d: dict, c: dict) -> None:
     aviso_de_detalle("comparar")
     util = utiles(dias)
     validas = set(util.index.strftime("%Y-%m-%d"))
-    primera_vista = util[util["vista"].eq(util["vista"].iloc[0])]
-    por_defecto = (primera_vista.index[0].strftime("%Y-%m-%d"), primera_vista.index[-1].strftime("%Y-%m-%d"))
+    por_defecto = par_inicial(d, validas)
     actual = tuple(st.session_state.get("fechas_explora", por_defecto))
     if not (set(actual) <= validas and actual[0] < actual[1]):
         actual = por_defecto
