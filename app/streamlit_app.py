@@ -579,23 +579,23 @@ def mostrar_foto(ruta: str, momento: pd.Timestamp, pie: str, c: dict, key: str) 
 
 
 # ============================================================================
-# Comparador (Explorar y verificar): barra, lado a lado y parpadeo
+# Comparador (Explorar y verificar): barra deslizante y lado a lado
 # ============================================================================
 
-# Tres modos sobre las mismas dos fotos, con la de después alineada a la de antes cuando son
+# Dos modos sobre las mismas dos fotos, con la de después alineada a la de antes cuando son
 # de la misma vista (alineacion_dia.csv) y las dos recortadas a la zona común:
 #   barra      la de antes se recorta hasta la posición de una barra (<input type="range">,
-#              mouse, dedo o flechas del teclado).
-#   lado       las dos fotos una junto a la otra (una sobre otra en pantallas angostas).
-#   parpadeo   alterna las dos fotos cada 0,8 s en el mismo lugar; botón para pausar. Con
-#              «reducir movimiento» empieza en pausa.
+#              mouse, dedo o flechas del teclado). En computadora, la foto a la izquierda y
+#              los controles, los hitos y la nota en una columna a la derecha.
+#   lado       las dos fotos una junto a la otra (una sobre otra en pantallas angostas), con
+#              los controles arriba.
 # «Mostrar dónde cambió» (solo si las fechas son días con evidencia consecutivos de la misma
 # vista) superpone el mapa de cambio de 07 en magenta. El modo elegido se recuerda.
 COMPARADOR_CSS = """
 .cmp { font-family: var(--st-font, sans-serif); color: var(--st-text-color); }
 .cmp .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.6rem; }
 .cmp .modos { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.cmp button.m, .cmp .pausa { min-height: 44px; padding: 0 0.85rem; border-radius: 0.6rem; border: 1px solid var(--borde);
+.cmp button.m { min-height: 44px; padding: 0 0.85rem; border-radius: 0.6rem; border: 1px solid var(--borde);
   background: transparent; color: inherit; font: 600 0.92rem/1 var(--st-font, sans-serif); cursor: pointer; }
 .cmp button.m[aria-pressed="true"] { border-color: var(--st-text-color); box-shadow: inset 0 0 0 1px var(--st-text-color); }
 .cmp button:focus-visible, .cmp input:focus-visible + .foco { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
@@ -620,8 +620,8 @@ COMPARADOR_CSS = """
 .cmp .marco:has(input[type=range]:focus-visible) { outline: 3px solid var(--st-text-color); outline-offset: 2px; }
 .cmp .doble { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .cmp .doble .marco { cursor: zoom-in; }
-.cmp .solo .marco { cursor: zoom-in; }
 .cmp .nota { font-size: 0.88rem; opacity: 0.8; margin: 0.4rem 0 0; line-height: 1.4; }
+.cmp .hitos { font-size: 1rem; margin: 0.6rem 0 0; line-height: 1.45; max-width: 68ch; }
 .cmp .nota i { display: inline-block; width: 0.8em; height: 0.8em; background: var(--mapa); border-radius: 2px; vertical-align: -0.05em; }
 .cmp .fechas { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem;
   font-size: 0.95rem; font-variant-numeric: tabular-nums; }
@@ -630,12 +630,23 @@ COMPARADOR_CSS = """
   font: 600 0.95rem/1 var(--st-font, sans-serif); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px) { .cmp .doble { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .cmp .fechas { margin-left: 0; } }
-/* Computadora: foto(s) con el alto limitado para que los controles, las fechas, las fotos y la nota
-   quepan debajo de la barra fija de Streamlit (64 px); en barra y parpadeo, la foto centrada. */
+/* Computadora: foto(s) con el alto limitado para que quepan debajo de la barra fija de Streamlit
+   (64 px). Lado a lado: controles arriba y las dos fotos centradas. Barra: la foto a la izquierda
+   y, a la derecha, una columna con los controles (modos, fechas, «Mostrar dónde cambió»), los
+   hitos y la nota; como los controles no van encima, la foto puede ser más alta. */
 @media (min-width: 1024px) {
   .cmp { --alto: max(260px, 100dvh - 64px - 9rem); }
-  .cmp .una .marco, .cmp .solo .marco { width: min(100%, calc(var(--alto) * 1.25)); margin: 0 auto; }
   .cmp .doble { max-width: calc(var(--alto) * 2.5 + 0.6rem); margin: 0 auto; }
+  .cmp.barra { --alto: max(260px, 100dvh - 64px - 3rem); display: grid; column-gap: 1.5rem; align-items: start;
+    grid-template-columns: minmax(0, calc(var(--alto) * 1.25)) minmax(16rem, 1fr); grid-template-rows: auto auto 1fr; }
+  .cmp.barra .una { grid-column: 1; grid-row: 1 / -1; }
+  .cmp.barra .ctl { grid-column: 2; grid-row: 1; flex-direction: column; align-items: flex-start; margin: 0; }
+  .cmp.barra .hitos { grid-column: 2; grid-row: 2; margin-top: 1rem; }
+  .cmp.barra .nota { grid-column: 2; grid-row: 3; margin-top: 1rem; }
+  .cmp.barra .fechas { margin-left: 0; order: 1; flex-direction: column; align-items: flex-start; }
+  .cmp.barra .fechas > [aria-hidden] { display: none; }
+  .cmp.barra .cambiar { padding: 0; }
+  .cmp.barra .chk { order: 2; }
 }
 """
 
@@ -649,13 +660,12 @@ export default function (component) {
   memoriaCmp.set(data.id, m);
   if (!data.mapa) m.mapa = false;
   const raiz = document.createElement('div');
-  raiz.className = 'cmp';
   Object.entries(data.colores).forEach(([k, v]) => raiz.style.setProperty('--' + k, v));
   parentElement.appendChild(raiz);
   const A = data.a, B = data.b;
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MODOS = [['barra', 'Barra deslizante'], ['lado', 'Lado a lado'], ['parpadeo', 'Parpadeo']];
-  let temporizador = null, pausado = quieto, verB = false;
+  const MODOS = [['barra', 'Barra deslizante'], ['lado', 'Lado a lado']];
+  if (!MODOS.some(([k]) => k === m.modo)) m.modo = 'barra';
   const fotos = [{ u: A.u, alt: A.alt, t: A.t }, { u: B.u, alt: B.alt, t: B.t }];
   const tf = (t) => t ? 'translate(' + t.tx + '%,' + t.ty + '%) rotate(' + t.rot + 'deg) scale(' + t.escala + ')' : 'none';
   const ven = data.ventana ? 'scale(' + data.ventana.zoom + ') translate(' + (-data.ventana.vx) + '%,' + (-data.ventana.vy) + '%)' : 'none';
@@ -672,27 +682,22 @@ export default function (component) {
         '<input type="range" min="0" max="100" step="1" value="' + (m.barra || 50) + '" aria-label="Barra de comparación: a la izquierda ' +
         A.t + ', a la derecha ' + B.t + '">' + ampliar(0) + '</div></div>';
     }
-    if (m.modo === 'lado') {
-      return '<div class="doble">' +
+    return '<div class="doble">' +
         '<div class="marco" data-foto="0"><div class="lienzo" style="transform:' + ven + '">' + img(A, null) + '</div>' +
         '<span class="rotulo izq" aria-hidden="true">' + A.t + '</span>' + ampliar(0) + '</div>' +
         '<div class="marco" data-foto="1"><div class="lienzo" style="transform:' + ven + '">' + img(B, data.aj) + mapa() + '</div>' +
         '<span class="rotulo izq" aria-hidden="true">' + B.t + '</span>' + ampliar(1) + '</div></div>';
-    }
-    return '<div class="solo"><div class="marco" data-foto="parpadeo"><div class="lienzo" style="transform:' + ven + '">' + img(A, null) +
-      '<div class="encima despues">' + img(B, data.aj) + '</div>' + mapa() + '</div>' +
-      '<span class="rotulo izq" aria-hidden="true"></span>' + ampliar('parpadeo') + '</div></div>';
   }
 
   function dibujar(enfocar) {
-    clearInterval(temporizador);
+    raiz.className = 'cmp ' + m.modo;
     let h = '<div class="ctl"><div class="modos" role="group" aria-label="Modo de comparación">' +
       MODOS.map(([k, t]) => '<button type="button" class="m" data-m="' + k + '" aria-pressed="' + (m.modo === k) + '">' + t + '</button>').join('') +
-      '</div>' + (m.modo === 'parpadeo' ? '<button type="button" class="pausa"></button>' : '') +
+      '</div>' +
       (data.mapa ? '<label class="chk"><input type="checkbox"' + (m.mapa ? ' checked' : '') + '> Mostrar dónde cambió</label>' : '') +
       (data.cambiar ? '<span class="fechas"><span><b>' + A.t + '</b> → <b>' + B.t + '</b></span><span aria-hidden="true">·</span>' +
         '<button type="button" class="cambiar">Cambiar las fechas ↓</button></span>' : '') +
-      '</div>' + escena();
+      '</div>' + escena() + (data.hitos ? '<p class="hitos">' + data.hitos + '</p>' : '');
     if (data.mapa && m.mapa) h += '<p class="nota"><i></i> Zonas donde el índice de cambio visual detectó un cambio entre estas dos fechas (' +
       data.mapa.indice + ' de la zona analizada). Las zonas que cambian casi siempre (vegetación, nubes) no se analizan.</p>';
     else if (data.nota) h += '<p class="nota">' + data.nota + '</p>';
@@ -707,13 +712,9 @@ export default function (component) {
     });
     raiz.querySelectorAll('[data-ampliar]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
-      const k = b.dataset.ampliar;
-      abrirVisor(raiz, fotos, k === 'parpadeo' ? (verB ? 1 : 0) : Number(k));
+      abrirVisor(raiz, fotos, Number(b.dataset.ampliar));
     }));
-    raiz.querySelectorAll('[data-foto]').forEach((el) => el.addEventListener('click', () => {
-      const k = el.dataset.foto;
-      abrirVisor(raiz, fotos, k === 'parpadeo' ? (verB ? 1 : 0) : Number(k));
-    }));
+    raiz.querySelectorAll('[data-foto]').forEach((el) => el.addEventListener('click', () => abrirVisor(raiz, fotos, Number(el.dataset.foto))));
     if (m.modo === 'barra') {
       const r = raiz.querySelector('input[type=range]'), z = data.ventana ? data.ventana.zoom : 1, vx = data.ventana ? data.ventana.vx : 0;
       const mover = () => {
@@ -726,19 +727,10 @@ export default function (component) {
       };
       r.addEventListener('input', mover); mover();
     }
-    if (m.modo === 'parpadeo') {
-      const capa = raiz.querySelector('.despues'), rot = raiz.querySelector('.solo .rotulo'), boton = raiz.querySelector('.pausa');
-      const poner = () => { capa.style.opacity = verB ? 1 : 0; rot.textContent = (verB ? 'Después · ' : 'Antes · ') + (verB ? B.t : A.t); };
-      const botones = () => { boton.textContent = pausado ? '▶ Reanudar' : '❚❚ Pausar';
-        boton.setAttribute('aria-label', pausado ? 'Reanudar el parpadeo' : 'Pausar el parpadeo'); };
-      const correr = () => { clearInterval(temporizador); if (!pausado) temporizador = setInterval(() => { verB = !verB; poner(); }, 800); };
-      boton.addEventListener('click', () => { pausado = !pausado; botones(); correr(); });
-      poner(); botones(); correr();
-    }
     if (enfocar) { const el = raiz.querySelector(enfocar); if (el) el.focus({ preventScroll: true }); }
   }
   dibujar();
-  return () => { clearInterval(temporizador); raiz.remove(); };
+  return () => raiz.remove();
 }
 """
 
@@ -759,8 +751,9 @@ def mapa_de_cambio(d: dict, a: pd.Series, b: pd.Series) -> dict | None:
 
 
 def mostrar_comparacion(d: dict, c: dict, a: pd.Series, b: pd.Series, texto_a: str | None = None,
-                        texto_b: str | None = None, key: str = "comparador", cambiar: str | None = None) -> None:
-    """Comparador en tres modos si las dos fechas son de la misma vista (alineadas); si no, las
+                        texto_b: str | None = None, key: str = "comparador", cambiar: str | None = None,
+                        hitos: str | None = None) -> None:
+    """Comparador (barra deslizante y lado a lado) si las dos fechas son de la misma vista (alineadas); si no, las
     dos fotos lado a lado con aviso."""
     texto_a, texto_b = texto_a or fecha(a["fecha"]), texto_b or fecha(b["fecha"])
     misma = a["vista"] == b["vista"]
@@ -779,6 +772,7 @@ def mostrar_comparacion(d: dict, c: dict, a: pd.Series, b: pd.Series, texto_a: s
         "nota": None if mapa or not misma else "«Mostrar dónde cambió» está disponible solo para dos días con evidencia "
                                                "consecutivos de la misma vista.",
         "colores": {"borde": c["borde"], "fondo2": c["fondo2"], "mapa": "#E6007E"},
+        "hitos": html.escape(hitos) if hitos else None,  # «Hitos entre estas fechas: …», junto a la nota
         "cambiar": cambiar,  # id del ancla del calendario: muestra las fechas y «Cambiar las fechas ↓»
     }
     comparador_componente(data=datos, key=key)
@@ -2220,10 +2214,10 @@ def comparar(d: dict, c: dict) -> None:
     st.session_state.fechas_explora = actual
     # Primero el resultado (las dos fotos) y después el calendario para cambiar las fechas
     a, b = util.loc[pd.Timestamp(actual[0])], util.loc[pd.Timestamp(actual[1])]
-    mostrar_comparacion(d, c, a, b, cambiar="cambiar-fechas")
     entre = d["hitos"][(d["hitos"]["fecha_fin"] > a["fecha"]) & (d["hitos"]["fecha_inicio"] < b["fecha"])]
-    if len(entre):
-        st.markdown("Hitos entre estas fechas: " + "; ".join(f"{h.numero}. {minuscula(h.titulo)}" for h in entre.itertuples()) + ".")
+    hitos = ("Hitos entre estas fechas: " + "; ".join(f"{h.numero}. {minuscula(h.titulo)}" for h in entre.itertuples()) + "."
+             if len(entre) else None)
+    mostrar_comparacion(d, c, a, b, cambiar="cambiar-fechas", hitos=hitos)
     st.html('<div id="cambiar-fechas" tabindex="-1" class="ancla"></div>')
     st.markdown("**Cambiar las fechas**")
     resultado = calendario_componente(data=datos_calendario(dias, c, "elegir", *actual), key="calendario_explora",
