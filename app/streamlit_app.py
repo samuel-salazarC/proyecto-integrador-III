@@ -548,6 +548,8 @@ FOTO_CSS = """
   box-sizing: border-box; cursor: zoom-in; }
 .foto .marco img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .foto p { font-size: 0.88rem; opacity: 0.8; margin: 0.35rem 0 0; }
+/* Computadora: alto limitado para que la fecha, la foto y su pie quepan debajo de la barra fija (64 px). */
+@media (min-width: 1024px) { .foto { width: min(100%, calc(max(260px, 100dvh - 64px - 9rem) * 1.25)); } }
 """
 
 FOTO_JS = """
@@ -621,7 +623,20 @@ COMPARADOR_CSS = """
 .cmp .solo .marco { cursor: zoom-in; }
 .cmp .nota { font-size: 0.88rem; opacity: 0.8; margin: 0.4rem 0 0; line-height: 1.4; }
 .cmp .nota i { display: inline-block; width: 0.8em; height: 0.8em; background: var(--mapa); border-radius: 2px; vertical-align: -0.05em; }
+.cmp .fechas { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem;
+  font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.cmp .fechas b { font-weight: 700; }
+.cmp .cambiar { min-height: 44px; padding: 0 0.25rem; border: 0; background: none; color: inherit; cursor: pointer;
+  font: 600 0.95rem/1 var(--st-font, sans-serif); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px) { .cmp .doble { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .cmp .fechas { margin-left: 0; } }
+/* Computadora: foto(s) con el alto limitado para que los controles, las fechas, las fotos y la nota
+   quepan debajo de la barra fija de Streamlit (64 px); en barra y parpadeo, la foto centrada. */
+@media (min-width: 1024px) {
+  .cmp { --alto: max(260px, 100dvh - 64px - 9rem); }
+  .cmp .una .marco, .cmp .solo .marco { width: min(100%, calc(var(--alto) * 1.25)); margin: 0 auto; }
+  .cmp .doble { max-width: calc(var(--alto) * 2.5 + 0.6rem); margin: 0 auto; }
+}
 """
 
 COMPARADOR_JS = """
@@ -650,12 +665,12 @@ export default function (component) {
 
   function escena() {
     if (m.modo === 'barra') {
-      return '<div class="marco"><div class="lienzo" style="transform:' + ven + '">' + img(B, data.aj) +
+      return '<div class="una"><div class="marco"><div class="lienzo" style="transform:' + ven + '">' + img(B, data.aj) +
         '<div class="encima antes">' + img(A, null) + '</div>' + mapa() + '</div>' +
         '<div class="linea"></div><div class="asa" aria-hidden="true">&#8596;</div>' +
         '<span class="rotulo izq" aria-hidden="true">' + A.t + '</span><span class="rotulo der" aria-hidden="true">' + B.t + '</span>' +
         '<input type="range" min="0" max="100" step="1" value="' + (m.barra || 50) + '" aria-label="Barra de comparación: a la izquierda ' +
-        A.t + ', a la derecha ' + B.t + '">' + ampliar(0) + '</div>';
+        A.t + ', a la derecha ' + B.t + '">' + ampliar(0) + '</div></div>';
     }
     if (m.modo === 'lado') {
       return '<div class="doble">' +
@@ -675,6 +690,8 @@ export default function (component) {
       MODOS.map(([k, t]) => '<button type="button" class="m" data-m="' + k + '" aria-pressed="' + (m.modo === k) + '">' + t + '</button>').join('') +
       '</div>' + (m.modo === 'parpadeo' ? '<button type="button" class="pausa"></button>' : '') +
       (data.mapa ? '<label class="chk"><input type="checkbox"' + (m.mapa ? ' checked' : '') + '> Mostrar dónde cambió</label>' : '') +
+      (data.cambiar ? '<span class="fechas"><span><b>' + A.t + '</b> → <b>' + B.t + '</b></span><span aria-hidden="true">·</span>' +
+        '<button type="button" class="cambiar">Cambiar las fechas ↓</button></span>' : '') +
       '</div>' + escena();
     if (data.mapa && m.mapa) h += '<p class="nota"><i></i> Zonas donde el índice de cambio visual detectó un cambio entre estas dos fechas (' +
       data.mapa.indice + ' de la zona analizada). Las zonas que cambian casi siempre (vegetación, nubes) no se analizan.</p>';
@@ -683,6 +700,11 @@ export default function (component) {
     raiz.querySelectorAll('button.m').forEach((b) => b.addEventListener('click', () => { m.modo = b.dataset.m; dibujar('[data-m="' + m.modo + '"]'); }));
     const chk = raiz.querySelector('.chk input');
     if (chk) chk.addEventListener('change', () => { m.mapa = chk.checked; dibujar('.chk input'); });
+    const cambiar = raiz.querySelector('.cambiar');
+    if (cambiar) cambiar.addEventListener('click', () => {
+      const el = document.getElementById(data.cambiar);
+      if (el) { el.scrollIntoView({ block: 'start', behavior: quieto ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }); }
+    });
     raiz.querySelectorAll('[data-ampliar]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const k = b.dataset.ampliar;
@@ -737,7 +759,7 @@ def mapa_de_cambio(d: dict, a: pd.Series, b: pd.Series) -> dict | None:
 
 
 def mostrar_comparacion(d: dict, c: dict, a: pd.Series, b: pd.Series, texto_a: str | None = None,
-                        texto_b: str | None = None, key: str = "comparador") -> None:
+                        texto_b: str | None = None, key: str = "comparador", cambiar: str | None = None) -> None:
     """Comparador en tres modos si las dos fechas son de la misma vista (alineadas); si no, las
     dos fotos lado a lado con aviso."""
     texto_a, texto_b = texto_a or fecha(a["fecha"]), texto_b or fecha(b["fecha"])
@@ -757,6 +779,7 @@ def mostrar_comparacion(d: dict, c: dict, a: pd.Series, b: pd.Series, texto_a: s
         "nota": None if mapa or not misma else "«Mostrar dónde cambió» está disponible solo para dos días con evidencia "
                                                "consecutivos de la misma vista.",
         "colores": {"borde": c["borde"], "fondo2": c["fondo2"], "mapa": "#E6007E"},
+        "cambiar": cambiar,  # id del ancla del calendario: muestra las fechas y «Cambiar las fechas ↓»
     }
     comparador_componente(data=datos, key=key)
 
@@ -1207,6 +1230,8 @@ def recorrido(d: dict, c: dict) -> None:
 # píxeles casi a diario) y se recortan a la zona común. Reproducir/pausar, tres velocidades,
 # barra para ir a cualquier día (flechas del teclado) y una tira con la evidencia de cada día
 # debajo. Las fotos se cargan por adelantado de a pocas; si la siguiente no llegó, se espera.
+# «Ampliar» pone todo el bloque en pantalla completa sin detener la reproducción (si el
+# navegador no lo admite, abre el visor de fotos con la foto del día).
 TIMELAPSE_CSS = """
 .tl { font-family: var(--st-font, sans-serif); color: var(--st-text-color); }
 .tl .marco { position: relative; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 10px; border: 1px solid var(--borde);
@@ -1255,7 +1280,44 @@ TIMELAPSE_CSS = """
 .tl .marcas .vista { top: 0; height: 2.3rem; transform: none; border-left: 1.5px dotted var(--st-text-color); padding: 1.05rem 0 0 4px;
   box-sizing: border-box; opacity: 1; }
 .tl .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tl .texto { margin: 0.2rem 0 0.9rem; font-size: 1rem; line-height: 1.5; max-width: 62ch; }
+.tl .texto:empty { display: none; }
 @media (max-width: 640px) { .tl .pos { margin-left: 0; width: 100%; } }
+/* Computadora: la foto a la izquierda, con el alto limitado para que todo el bloque (encabezado de la
+   sección, foto, barra, tira y leyenda) quepa debajo de la barra fija de Streamlit (64 px); a la derecha,
+   los controles y el texto. La barra, la tira y la leyenda van debajo, a todo el ancho. */
+@media (min-width: 1024px) {
+  .tl { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.75rem; align-items: start; }
+  .tl .marco { grid-column: 1; grid-row: 1; margin: 0;
+    width: min(60vw, calc(max(260px, 100dvh - 64px - 17.5rem) * 1.25)); }
+  .tl .lado { grid-column: 2; grid-row: 1; }
+  .tl .lado .controles { margin-top: 0; }
+  .tl .lado .pos { margin-left: 0; width: 100%; }
+  .tl .barra, .tl .ley, .tl .sr { grid-column: 1 / -1; }
+  .tl .barra { margin-top: 0.5rem; }
+}
+/* Pantalla completa (Fullscreen API sobre todo el bloque): la foto toma el mayor alto posible y
+   deja visibles, a la derecha, los controles y, debajo, la barra, la tira y la leyenda. Los 7rem
+   son la barra, la tira, las marcas y la leyenda; los 2rem, el relleno de arriba y de abajo. */
+.tl.pc { box-sizing: border-box; width: 100vw; height: 100vh; overflow: hidden; padding: 1rem 1.5rem;
+  background: var(--st-background-color); display: grid; grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto; align-content: center; column-gap: 1.75rem; }
+.tl.pc .marco { grid-column: 1; grid-row: 1; margin: 0;
+  width: min(calc(100vw - 3rem - 1.75rem - 17rem), calc((100vh - 2rem - 7rem) * 1.25)); }
+.tl.pc .lienzo img { cursor: default; }
+.tl.pc .lado { grid-column: 2; grid-row: 1; }
+.tl.pc .lado .controles { margin-top: 0; }
+.tl.pc .lado .pos { margin-left: 0; width: 100%; }
+.tl.pc .barra, .tl.pc .ley, .tl.pc .sr { grid-column: 1 / -1; }
+.tl.pc .barra { margin-top: 0.5rem; }
+.tl.pc .ley { margin-bottom: 0; }
+/* Pantalla completa angosta (celular): una columna; la foto deja lugar a los controles debajo. */
+@media (max-width: 760px) {
+  .tl.pc { grid-template-columns: minmax(0, 1fr); padding: 0.75rem; }
+  .tl.pc .marco { width: min(100%, calc((100vh - 1.5rem - 15rem) * 1.25)); margin: 0 auto; }
+  .tl.pc .lado { grid-column: 1; grid-row: 2; margin-top: 0.5rem; }
+  .tl.pc .lado .texto { display: none; }
+}
 """
 
 TIMELAPSE_JS = """
@@ -1274,11 +1336,11 @@ export default function (component) {
   raiz.innerHTML = '<div class="marco"><div class="lienzo"><img alt=""></div>' +
     '<div class="vacio" aria-hidden="true"><b>Sin foto de la obra</b><span></span></div>' +
     '<span class="fecha" aria-hidden="true"></span><span class="aviso" aria-hidden="true"></span>' +
-    '<button type="button" class="ampliar" aria-label="Pausar y ampliar la foto a pantalla completa">&#10530; Ampliar</button></div>' +
-    '<div class="controles"><button type="button" class="play"></button>' +
+    '<button type="button" class="ampliar"></button></div>' +
+    '<div class="lado"><div class="controles"><button type="button" class="play"></button>' +
     '<div class="vel" role="group" aria-label="Velocidad"><span class="rot" aria-hidden="true">Velocidad</span>' +
     VELOCIDADES.map((v, k) => '<button type="button" data-v="' + k + '">' + v[0] + '</button>').join('') + '</div>' +
-    '<span class="pos" aria-hidden="true"></span></div>' +
+    '<span class="pos" aria-hidden="true"></span></div><p class="texto"></p></div>' +
     '<div class="barra"><input type="range" min="0" max="' + (N - 1) + '" step="1" aria-label="Día del time-lapse">' +
     '<div class="tira" aria-hidden="true">' + C.map((c) => '<span class="' + c.e + '"></span>').join('') + '</div>' +
     '<div class="marcas" aria-hidden="true">' + data.marcas.map((m) =>
@@ -1292,6 +1354,7 @@ export default function (component) {
   const vacio = raiz.querySelector('.vacio span'), pos = raiz.querySelector('.pos');
   const play = raiz.querySelector('.play'), rango = raiz.querySelector('input'), vivo = raiz.querySelector('.sr');
   const botonesVel = [...raiz.querySelectorAll('.vel button')];
+  raiz.querySelector('.texto').textContent = data.texto || '';
 
   function precargar(desde) {
     for (let k = desde; k < Math.min(N, desde + 12); k++) {
@@ -1312,7 +1375,7 @@ export default function (component) {
       img.style.transform = c.a ? 'translate(' + c.a.tx + '%,' + c.a.ty + '%) rotate(' + c.a.rot + 'deg) scale(' + c.a.escala + ')' : 'none';
     } else vacio.textContent = c.motivo;
     fecha.innerHTML = c.t + (c.h ? '<small class="' + (c.lejos ? 'lejos' : '') + '">' + c.h + '</small>' : '');
-    btnAmpliar.hidden = !c.u;
+    btnAmpliar.hidden = !c.u && !enPantallaCompleta();  // en pantalla completa, siempre se puede salir
     aviso.textContent = c.aviso || '';
     aviso.classList.toggle('visible', !!c.aviso);
     pos.textContent = 'Día ' + (i + 1) + ' de ' + N;
@@ -1347,14 +1410,53 @@ export default function (component) {
     botonesVel.forEach((b, k) => b.setAttribute('aria-pressed', k === vel ? 'true' : 'false'));
   }
   play.addEventListener('click', () => (reproduciendo ? pausar() : reproducir()));
+  // «Ampliar» pone todo el bloque en pantalla completa (Fullscreen API) sin tocar la reproducción;
+  // Escape o «Salir de pantalla completa» vuelven a la vista normal en el mismo día. Si el
+  // navegador no la admite (p. ej., Safari de iPhone), se pausa y se abre el visor de fotos.
   const btnAmpliar = raiz.querySelector('.ampliar');
+  const puedePC = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+    !!(raiz.requestFullscreen || raiz.webkitRequestFullscreen);
+  const enPantallaCompleta = () => raiz.classList.contains('pc');
+  function rotularAmpliar() {
+    const pc = enPantallaCompleta();
+    btnAmpliar.innerHTML = pc ? '&#10005; Salir de pantalla completa' : '&#10530; Ampliar';
+    btnAmpliar.setAttribute('aria-label', pc ? 'Salir de pantalla completa (Escape)'
+      : (puedePC ? 'Ver el time-lapse en pantalla completa' : 'Pausar y ampliar la foto a pantalla completa'));
+  }
+  function alCambiarPC() {
+    const el = document.fullscreenElement || document.webkitFullscreenElement;
+    // Si el componente vive en un shadow root, el documento informa el anfitrión: se mira también :fullscreen
+    const coincide = (sel) => { try { return raiz.matches(sel); } catch (e) { return false; } };
+    const pc = el === raiz || coincide(':fullscreen') || coincide(':-webkit-full-screen');
+    const antes = enPantallaCompleta();
+    if (pc === antes) return;
+    raiz.classList.toggle('pc', pc);
+    rotularAmpliar();
+    dibujar(false);
+    if (!pc) btnAmpliar.focus();  // de vuelta en la vista normal, el foco queda en «Ampliar»
+  }
   function ampliar() {
+    if (enPantallaCompleta()) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      return;
+    }
+    if (puedePC) {
+      const r = (raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz);
+      if (r && r.catch) r.catch(() => { if (reproduciendo) pausar(); visor(); });
+      return;
+    }
     if (reproduciendo) pausar();
+    visor();
+  }
+  function visor() {
     const c = C[i];
     if (c.u) abrirVisor(raiz, [{ u: c.u, alt: c.alt, t: c.largo + ', ' + c.h }], 0);
   }
+  document.addEventListener('fullscreenchange', alCambiarPC);
+  document.addEventListener('webkitfullscreenchange', alCambiarPC);
+  rotularAmpliar();
   btnAmpliar.addEventListener('click', ampliar);
-  img.addEventListener('click', ampliar);
+  img.addEventListener('click', () => { if (!enPantallaCompleta()) ampliar(); });
   botonesVel.forEach((b, k) => b.addEventListener('click', () => {
     vel = k;
     if (reproduciendo) reproducir(); else actualizarBotones();
@@ -1364,9 +1466,11 @@ export default function (component) {
   precargar(Math.max(0, i - 2));
   dibujar(false);
   actualizarBotones();
-  const vigia = new MutationObserver(() => { if (!raiz.isConnected) { clearInterval(temporizador); vigia.disconnect(); } });
+  const soltar = () => { clearInterval(temporizador); document.removeEventListener('fullscreenchange', alCambiarPC);
+    document.removeEventListener('webkitfullscreenchange', alCambiarPC); };
+  const vigia = new MutationObserver(() => { if (!raiz.isConnected) { soltar(); vigia.disconnect(); } });
   vigia.observe(parentElement, { childList: true });
-  return () => { clearInterval(temporizador); raiz.remove(); };
+  return () => { soltar(); raiz.remove(); };
 }
 """
 
@@ -1426,7 +1530,6 @@ def hoy(d: dict) -> None:
     cambio = cambios_de_vista(d["vistas"])
     seccion("Parte 3 · Cómo está hoy", f"La última foto útil es del {fecha_larga(ultima['fecha'])}", id_="parte-hoy",
             frase="Un cuadro por día. Los días sin foto útil aparecen como una pausa.", parte=3)
-    timelapse_componente(data=datos_timelapse(d, d["c"]), key="timelapse")
     lejos = util[(util["fecha_hora_foto"].dt.hour * 60 + util["fecha_hora_foto"].dt.minute - 720).abs()
                  > MINUTOS_LEJOS_MEDIODIA]
     texto = []
@@ -1436,7 +1539,8 @@ def hoy(d: dict) -> None:
     if len(cambio):
         texto.append(f"Desde el {fecha_larga(cambio.iloc[0])} la cámara muestra otra vista, más cerca de la vía, y el "
                      "puente casi no se ve.")
-    st.markdown(" ".join(texto))
+    # El texto va dentro del componente: al lado de la foto en computadora, debajo de los controles en celular
+    timelapse_componente(data={**datos_timelapse(d, d["c"]), "texto": " ".join(texto)}, key="timelapse")
     descripcion(
         f"Time-lapse de {len(dias)} días, {rango_largo(dias['fecha'].min(), dias['fecha'].max())}. "
         f"{len(util)} cuadros tienen foto y {len(dias) - len(util)} son pausas «sin foto de la obra» (cuadro con borde "
@@ -2019,7 +2123,7 @@ def detalle_dia(d: dict, c: dict, f: pd.Timestamp) -> None:
     st.subheader(mayuscula(fecha_larga(f, dia_semana=True)), anchor=False)
     vista = f"vista {int(dia['vista'])} de la cámara" if pd.notna(dia["vista"]) else "sin vista de la obra"
     st.html(f'<p class="bajada">{mayuscula(dia["estado"])} · {vista}</p>')
-    foto, datos = st.columns([1, 1], gap="medium")
+    foto, datos = st.columns([3, 2], gap="medium")
     with foto:
         if dia["estado"] == UTIL:
             momento = pd.Timestamp(dia["fecha_hora_foto"])
@@ -2116,10 +2220,11 @@ def comparar(d: dict, c: dict) -> None:
     st.session_state.fechas_explora = actual
     # Primero el resultado (las dos fotos) y después el calendario para cambiar las fechas
     a, b = util.loc[pd.Timestamp(actual[0])], util.loc[pd.Timestamp(actual[1])]
-    mostrar_comparacion(d, c, a, b)
+    mostrar_comparacion(d, c, a, b, cambiar="cambiar-fechas")
     entre = d["hitos"][(d["hitos"]["fecha_fin"] > a["fecha"]) & (d["hitos"]["fecha_inicio"] < b["fecha"])]
     if len(entre):
         st.markdown("Hitos entre estas fechas: " + "; ".join(f"{h.numero}. {minuscula(h.titulo)}" for h in entre.itertuples()) + ".")
+    st.html('<div id="cambiar-fechas" tabindex="-1" class="ancla"></div>')
     st.markdown("**Cambiar las fechas**")
     resultado = calendario_componente(data=datos_calendario(dias, c, "elegir", *actual), key="calendario_explora",
                                       on_fechas_change=lambda: None)
