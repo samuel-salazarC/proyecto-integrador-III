@@ -97,7 +97,7 @@ TOTAL_PARTES = 3
 # Qué muestra cada vista de la cámara (vistas.csv); una vista sin descripción se nombra solo por su número.
 DESCRIPCION_VISTA = {1: "el puente de frente", 2: "casi solo tráfico"}
 
-st.set_page_config(page_title="Puente sobre el río María Aguilar: lo que muestran las fotos", page_icon="🌉",
+st.set_page_config(page_title="Construcción del puente sobre el río María Aguilar", page_icon="🌉",
                    layout="wide")
 
 
