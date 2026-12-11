@@ -1,4 +1,4 @@
-"""Puente sobre el río María Aguilar: lo que muestran las fotos.
+"""Construcción del puente sobre el río María Aguilar.
 
 App en tres pestañas:
 
