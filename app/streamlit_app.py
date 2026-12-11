@@ -1719,7 +1719,7 @@ CALENDARIO_CSS = """
   color: var(--tinta); font-size: 0.7rem; font-weight: 700; line-height: 1; }
 .cal .c .marca { position: absolute; top: -6px; right: -6px; }
 .cal .meses { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  padding: 2px 2px 10px; scrollbar-width: thin; }
+  padding: 2px 2px 10px; scrollbar-width: thin; max-width: 100%; box-sizing: border-box; }
 .cal .mes { flex: 0 0 auto; scroll-snap-align: start; }
 
 .cal .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; }
@@ -1736,6 +1736,10 @@ CALENDARIO_CSS = """
 .cal .nav .boton { width: 44px; justify-content: center; padding: 0; font-size: 1.2rem; }
 .cal .aviso { margin: 0 0 0.6rem; font-size: 0.95rem; min-height: 1.4em; }
 @media (max-width: 640px) { .cal .nav { margin-left: 0; } }
+/* Las flechas quedan sobre el borde derecho del último mes visible (ancho calculado en el JS). */
+.cal > .controles { max-width: var(--ancho-meses, none); }
+/* En pantallas anchas, celdas un poco menores para que quepan cuatro meses completos. */
+@media (min-width: 1600px) { .cal { --celda: 42px; } }
 """
 
 CALENDARIO_JS = """
@@ -1834,6 +1838,7 @@ export default function (component) {
     raiz.innerHTML = h;
 
     const meses = raiz.querySelector('.meses');
+    ajustar(meses);
     if (scroll !== undefined) meses.scrollLeft = scroll;
     else if (irAlMes) {  // viene de «Ver en detalle»: el mes del día elegido (o de la segunda fecha)
       const el = raiz.querySelector('[data-f="' + (unico ? elegido : segunda) + '"]');
@@ -1852,12 +1857,11 @@ export default function (component) {
       dibujar('[data-ranura="' + activo + '"]');
     }));
     const navs = raiz.querySelectorAll('[data-nav]');
-    const paso = 7 * 44 + 16;
     navs.forEach((b) => b.addEventListener('click', () => {
-      meses.scrollBy({ left: Number(b.dataset.nav) * paso, behavior: 'smooth' });
+      meses.scrollBy({ left: Number(b.dataset.nav) * pasoMes(meses), behavior: 'smooth' });
     }));
     const bordes = () => {
-      navs[0].disabled = meses.scrollLeft <= 1;
+      navs[0].disabled = meses.scrollLeft <= parseFloat(getComputedStyle(meses).paddingLeft) + 1;  // el ajuste deja el primer mes a 2 px
       navs[1].disabled = meses.scrollLeft + meses.clientWidth >= meses.scrollWidth - 1;
       m.scroll = meses.scrollLeft;
     };
@@ -1901,6 +1905,36 @@ export default function (component) {
     setTriggerValue('fechas', { primera: primera, segunda: segunda });
   }
 
+  // Solo meses completos: el ancho de la tira es el de los meses que caben enteros (al menos uno),
+  // y las flechas avanzan de a un mes.
+  function pasoMes(meses) {
+    const mes = meses.querySelector('.mes');
+    return mes.offsetWidth + (parseFloat(getComputedStyle(meses).columnGap) || 0);
+  }
+  function ajustar(meses) {
+    const mes = meses.querySelector('.mes');
+    if (!mes || !raiz.clientWidth) return;
+    const hueco = pasoMes(meses) - mes.offsetWidth;
+    const estilo = getComputedStyle(meses);
+    const relleno = parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight);
+    const caben = Math.max(1, Math.min(meses.children.length,
+      Math.floor((raiz.clientWidth - relleno + hueco) / (mes.offsetWidth + hueco))));
+    const ancho = caben * mes.offsetWidth + (caben - 1) * hueco + relleno;
+    meses.style.width = ancho + 'px';
+    raiz.style.setProperty('--ancho-meses', ancho + 'px');
+  }
+  const observador = new ResizeObserver(() => {
+    const meses = raiz.querySelector('.meses');
+    if (!meses) return;
+    const antes = meses.style.width;
+    ajustar(meses);
+    if (meses.style.width !== antes) {  // al cambiar el ancho, volver a empezar en un mes entero
+      const paso = pasoMes(meses);
+      meses.scrollLeft = Math.round(meses.scrollLeft / paso) * paso;
+    }
+  });
+  observador.observe(raiz);
+
   function sumar(f, n) {
     const t = new Date(f + 'T12:00:00Z');
     t.setUTCDate(t.getUTCDate() + n);
@@ -1928,7 +1962,7 @@ export default function (component) {
   if (m.aviso) { [aviso, avisoSr] = m.aviso; m.aviso = null; }
   dibujar(m.enfocar);
   m.enfocar = null;
-  return () => raiz.remove();
+  return () => { observador.disconnect(); raiz.remove(); };
 }
 """
 
