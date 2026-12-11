@@ -765,7 +765,7 @@ def mostrar_comparacion(d: dict, c: dict, a: pd.Series, b: pd.Series, texto_a: s
 # Navegación: del dato a la evidencia
 # ============================================================================
 
-# «Ver en detalle» (picos del índice y días del time-lapse) deja elegidos el día y, si
+# «Ver en detalle» (picos del índice) deja elegidos el día y, si
 # corresponde, el par de fechas en «Explorar y verificar», cambia a esa pestaña (las pestañas
 # guardan su estado: st.tabs con key y on_change) y desplaza la página hasta la sección. Como
 # la pestaña es un widget, no se puede cambiar después de dibujarla: se guarda en
@@ -791,19 +791,6 @@ def aviso_de_detalle(destino: str) -> None:
     if aviso and aviso["id"] == destino:
         st.success(aviso["texto"], icon="✅")
         del st.session_state["aviso_detalle"]
-
-
-def atender_detalle(valor) -> None:
-    """Valor de un componente con «Ver en detalle»: {'dia': ...} o {'a': ..., 'b': ..., 'texto': ...}."""
-    if not valor:
-        return
-    if valor.get("a") and valor.get("b"):
-        ir_a_detalle(valor["b"], (valor["a"], valor["b"]), valor.get("texto", ""))
-    elif valor.get("dia"):
-        ir_a_detalle(valor["dia"], None, valor.get("texto", ""))
-    else:
-        return
-    st.rerun()
 
 
 DESPLAZAR_JS = """
@@ -1181,7 +1168,7 @@ def datos_recorrido(d: dict, c: dict) -> dict:
                  "ajuste": sin_ajuste},
                 {"foto": url_foto(h.foto_despues),
                  "alt": html.escape(alt_foto(h.fecha_hora_despues, f"Después del cambio: {h.titulo}.")),
-                 "rotulo": f"Después · {fecha(h.fecha_hora_despues, dia_semana=True)}, {hora(h.fecha_hora_despues)}",
+                 "rotulo": f"{fecha(h.fecha_hora_despues, dia_semana=True)}, {hora(h.fecha_hora_despues)}",
                  "ajuste": aj_despues}],
             "html": tarjeta(f"Cambio {h.numero} de {total} · {rango(h.fecha_inicio, h.fecha_fin)}", h.titulo,
                             [frase_hito(h)])})
@@ -1273,7 +1260,7 @@ TIMELAPSE_CSS = """
 
 TIMELAPSE_JS = """
 export default function (component) {
-  const { data, parentElement, setTriggerValue } = component;
+  const { data, parentElement } = component;
   parentElement.querySelectorAll('.tl').forEach((e) => e.remove());
   const raiz = document.createElement('div');
   raiz.className = 'tl';
@@ -1291,7 +1278,6 @@ export default function (component) {
     '<div class="controles"><button type="button" class="play"></button>' +
     '<div class="vel" role="group" aria-label="Velocidad"><span class="rot" aria-hidden="true">Velocidad</span>' +
     VELOCIDADES.map((v, k) => '<button type="button" data-v="' + k + '">' + v[0] + '</button>').join('') + '</div>' +
-    '<button type="button" class="ir">Ver este día en detalle →</button>' +
     '<span class="pos" aria-hidden="true"></span></div>' +
     '<div class="barra"><input type="range" min="0" max="' + (N - 1) + '" step="1" aria-label="Día del time-lapse">' +
     '<div class="tira" aria-hidden="true">' + C.map((c) => '<span class="' + c.e + '"></span>').join('') + '</div>' +
@@ -1369,10 +1355,6 @@ export default function (component) {
   }
   btnAmpliar.addEventListener('click', ampliar);
   img.addEventListener('click', ampliar);
-  raiz.querySelector('.ir').addEventListener('click', () => {
-    if (reproduciendo) pausar();
-    setTriggerValue('detalle', { dia: C[i].f, texto: 'Detalle del ' + C[i].largo + ', elegido en el time-lapse.' });
-  });
   botonesVel.forEach((b, k) => b.addEventListener('click', () => {
     vel = k;
     if (reproduciendo) reproducir(); else actualizarBotones();
@@ -1413,7 +1395,7 @@ def datos_timelapse(d: dict, c: dict) -> dict:
     cambios = list(cambios_de_vista(vistas))
     cuadros = []
     for r in dias.itertuples():
-        base = {"f": f"{r.fecha:%Y-%m-%d}", "t": fecha(r.fecha, dia_semana=True), "largo": fecha_larga(r.fecha, dia_semana=True),
+        base = {"t": fecha(r.fecha, dia_semana=True), "largo": fecha_larga(r.fecha, dia_semana=True),
                 "e": CLAVE_ESTADO[r.estado]}
         aviso = next((f"Desde el {fecha(f, anio=False)} la cámara muestra otra vista" for f in cambios
                       if pd.Timedelta(0) <= r.fecha - f < pd.Timedelta(days=4)), None)
@@ -1444,8 +1426,7 @@ def hoy(d: dict) -> None:
     cambio = cambios_de_vista(d["vistas"])
     seccion("Parte 3 · Cómo está hoy", f"La última foto útil es del {fecha_larga(ultima['fecha'])}", id_="parte-hoy",
             frase="Un cuadro por día. Los días sin foto útil aparecen como una pausa.", parte=3)
-    resultado = timelapse_componente(data=datos_timelapse(d, d["c"]), key="timelapse", on_detalle_change=lambda: None)
-    atender_detalle(getattr(resultado, "detalle", None))
+    timelapse_componente(data=datos_timelapse(d, d["c"]), key="timelapse")
     lejos = util[(util["fecha_hora_foto"].dt.hour * 60 + util["fecha_hora_foto"].dt.minute - 720).abs()
                  > MINUTOS_LEJOS_MEDIODIA]
     texto = []

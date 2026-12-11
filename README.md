@@ -95,7 +95,7 @@ Ignorar la etiqueta y girar siempre 180° da el mismo resultado en todas las fot
   - **Comparador** en tres modos: barra deslizante, lado a lado y parpadeo (alterna las fotos cada 0,8 s, con pausa). Dentro de una vista, la foto de después se alinea a la de antes. Si las dos fechas son días con evidencia consecutivos, «Mostrar dónde cambió» superpone en magenta el mapa de cambio de 07.
 - **Ficha técnica** (verificación): días por mes según evidencia; fotos por mes, una fila por mes en la que cada punto es una foto (las 21 644), agrupadas por estado (útil, excluida por calidad, de noche, sin vista de la obra) y con sus cifras en texto (antes «Lo que no se ve», en la historia); fotos por motivo de exclusión; índice de cambio visual, con bandas para los 5 cambios de la historia; resumen del método, enlace a la nota metodológica y descarga de las tablas de `app/datos` en CSV. En celular, el gráfico del índice se desplaza en horizontal y un aviso recomienda revisarlo en computadora o con el teléfono en horizontal.
 
-**Del dato a la evidencia.** «Ver en detalle» (en cada pico del índice, como botón o tocando su barra, y en el día que muestra el time-lapse) deja elegido ese día o ese par de fechas en «Explorar y verificar», cambia a esa pestaña, desplaza la página hasta el comparador o el detalle del día, muestra en el calendario el mes de ese día y muestra un aviso con lo que se abrió. En el calendario de «Explorar y verificar» tocar un día ya muestra su detalle.
+**Del dato a la evidencia.** «Ver en detalle» (en cada pico del índice de «Ficha técnica», como botón o tocando su barra) deja elegido ese par de fechas en «Explorar y verificar», cambia a esa pestaña, desplaza la página hasta el comparador, muestra en el calendario el mes del pico y muestra un aviso con lo que se abrió. En el calendario de «Explorar y verificar» tocar un día ya muestra su detalle.
 
 **Fotos ampliables.** Tocar cualquier foto (recorrido, time-lapse, comparador, detalle del día) o su botón «Ampliar» la abre a pantalla completa, con acercar/alejar (también + y −), paso entre antes y después y «Cerrar»; Escape cierra y el foco vuelve a donde estaba.
 
@@ -156,7 +156,7 @@ Cambios por comentarios del profesor:
 - Los títulos de las tarjetas del recorrido son más grandes.
 - La historia muestra solo los 5 cambios principales para la ciudadanía (columna `en_historia` de `hitos.csv`); `hitos.csv` conserva los 9.
 - Las fotos por mes (un punto por foto) pasan de la historia a «Ficha técnica» (antes «Datos y método»), junto a la cobertura por mes; la historia queda en 3 partes y un cierre.
-- Menos secciones redundantes: se quitaron el resumen de hitos de la historia, la lista de hitos de «Explorar y verificar» y la tabla de validación del índice.
+- Menos secciones redundantes: se quitaron el resumen de hitos de la historia, la lista de hitos de «Explorar y verificar», la tabla de validación del índice y el botón «Ver este día en detalle» del time-lapse.
 - Diseño pensado para pantalla de computadora: contenedor más ancho (1400 px), letra más grande y fotos y gráficos a lo ancho.
 
 Ajuste técnico:
